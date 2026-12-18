@@ -19,7 +19,7 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - `index.html` — all content and sections
 - `src/style.css` — design tokens and layout
 - `src/main.js` — horizontal scroll (GSAP ScrollTrigger), nav highlighting, enquiry form
-- `src/intro.js` — opening sequence: a galvanised wire runs in from the left, winds onto a drum, then its free end pulls the hero in from the right. Any scroll, key or tap fast-forwards it; it is skipped for reduced motion and when the page opens on a section link (`/#contact`)
+- `src/intro.js` — opening sequence in 3D (three.js, loaded only when it plays): a galvanised wire runs in from the left and winds along a steel core like a solenoid seen from the side, then its free end pulls the hero in from the right. If WebGL is unavailable it goes straight to the page. Any scroll, key or tap fast-forwards it; it is skipped for reduced motion and when the page opens on a section link (`/#contact`)
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names
 
 ## Design tokens

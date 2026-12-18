@@ -1005,7 +1005,7 @@ h1 {
   margin-bottom: -0.06em;
 }
 
-/* ---------- Opening sequence: wire winds onto a drum, then pulls the page in ---------- */
+/* ---------- Opening sequence: wire winds along a steel core in 3D, then pulls the page in ---------- */
 .intro {
   display: none;
 }
@@ -1024,40 +1024,12 @@ html.has-intro .intro {
 html.has-intro .panel-hero {
   transform: translateX(100vw);
 }
-.intro-svg {
+.intro-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
-}
-.drum-flange {
-  fill: #232e36;
-  stroke: rgba(217, 222, 225, 0.12);
-  stroke-width: 1;
-}
-.drum-core {
-  fill: #2a353e;
-  stroke: rgba(217, 222, 225, 0.22);
-  stroke-width: 1;
-}
-.drum-bore,
-.drum-hole {
-  fill: var(--mill);
-  stroke: rgba(217, 222, 225, 0.25);
-  stroke-width: 1;
-}
-.wire-base,
-.wire-shine {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.wire-base {
-  stroke: url(#zinc-sheen);
-}
-.wire-shine {
-  stroke: rgba(255, 255, 255, 0.55);
+  display: block;
 }
 .intro-mark {
   position: absolute;
