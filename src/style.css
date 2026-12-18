@@ -1004,3 +1004,101 @@ h1 {
   padding-bottom: 0.06em;
   margin-bottom: -0.06em;
 }
+
+/* ---------- Opening sequence: wire winds onto a drum, then pulls the page in ---------- */
+.intro {
+  display: none;
+}
+html.has-intro {
+  overflow-x: hidden;
+}
+html.has-intro .intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--mill);
+  cursor: pointer;
+  will-change: transform;
+}
+html.has-intro .panel-hero {
+  transform: translateX(100vw);
+}
+.intro-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.drum-flange {
+  fill: #232e36;
+  stroke: rgba(217, 222, 225, 0.12);
+  stroke-width: 1;
+}
+.drum-core {
+  fill: #2a353e;
+  stroke: rgba(217, 222, 225, 0.22);
+  stroke-width: 1;
+}
+.drum-bore,
+.drum-hole {
+  fill: var(--mill);
+  stroke: rgba(217, 222, 225, 0.25);
+  stroke-width: 1;
+}
+.wire-base,
+.wire-shine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wire-base {
+  stroke: url(#zinc-sheen);
+}
+.wire-shine {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+.intro-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--mill-text);
+}
+.intro-mark span:first-child {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.intro-mark span:last-child {
+  font-size: var(--t-small);
+  color: rgba(217, 222, 225, 0.6);
+}
+.intro-skip {
+  position: absolute;
+  right: var(--pad-x);
+  bottom: var(--pad-y);
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-small);
+  color: rgba(217, 222, 225, 0.6);
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(217, 222, 225, 0.3);
+}
+.intro-skip:hover,
+.intro-skip:focus-visible {
+  color: #fff;
+  box-shadow: inset 0 -1px 0 #fff;
+}
+.intro-skip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
