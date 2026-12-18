@@ -61,6 +61,6 @@ No public source gives the Alwar plant's capacity, so the site does not show one
 
 - Plant capacity, size ranges and zinc coating weights, to add to the company figures and product cards
 - Process stages used at the Alwar plant
-- Images: the product and process images are 3D renders made for this site (`tools/renders`), so they can stay until you have photographs. The hero and quality photos still come from a competitor reference site (Tecnofil) and must be replaced with your own photography before the site goes public
+- Images: the tape photo is KBI's own, from khandelwalbusar.com, but only 250×250 px; replace it with a sharper photo. The wire photo (Global Steel Wire) and the hero and quality photos (Tecnofil) come from competitor reference sites and must be replaced with your own photography before the site goes public. The process images are 3D renders made for this site (`tools/renders`), so they can stay until you have photographs; the renderer can also make product images (`tape`, `wire` scenes)
 - Enquiry form: front-end only; needs a backend or form service to send email
 - Remove the `noindex` tag in `index.html` when the site is ready to be found in search
