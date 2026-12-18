@@ -162,13 +162,12 @@ function reveals(base) {
     });
   }
 
-  // Customers: the two reels rise into place, then the wires between them appear
+  // Customers: the two lanes rise into place
   const reelsEl = document.querySelector(".reels");
   if (reelsEl) {
     const tl = gsap.timeline({ scrollTrigger: at(reelsEl) });
     tl.from(".reel", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: "power3.out" })
-      .from(".ties", { opacity: 0, duration: 0.8, ease: "power1.out" }, 0.5)
-      .from(".ties-key", { y: 18, opacity: 0, duration: 0.9, ease: "power2.out" }, 0.2);
+      .from(".reels-toggle", { y: 14, opacity: 0, duration: 0.8, ease: "power2.out" }, 0.3);
   }
 
   // Quality: image unveils left to right, checks draw in
@@ -182,7 +181,7 @@ function reveals(base) {
   // Contact: the sentence, your details and the direct lines settle in
   const contact = document.querySelector(".panel-contact");
   if (contact) {
-    gsap.from(".enquiry-line, .enquiry-you, .enquiry-foot, .direct-item", {
+    gsap.from(".enquiry-line, .enquiry-you, .enquiry-foot, .slip, .direct-item", {
       y: 22,
       opacity: 0,
       duration: 0.9,
@@ -260,7 +259,6 @@ function customerReels(axis) {
     list.style.setProperty("--dur", `${(loop / speed).toFixed(1)}s`);
   });
   reelsBox.classList.toggle("is-running", Boolean(axis));
-  customerTies();
 }
 
 // refill the loops when the window changes size
@@ -270,135 +268,12 @@ window.addEventListener("resize", () => {
   reelTimer = setTimeout(() => customerReels(reelAxis), 250);
 });
 
-/* ---------- Customers: a wire joins each company that takes both products as the columns pass ---------- */
-const tiesSvg = reelsBox.querySelector(".ties");
-const SVG_NS = "http://www.w3.org/2000/svg";
-const [tapeReel, wireReel] = reels;
-const keysIn = (r) => new Set(r.originals.map((li) => li.dataset.c));
-const bothKeys = [...keysIn(tapeReel)].filter((k) => keysIn(wireReel).has(k));
-let tieSets = []; // per shared company: every copy of it in each column
-const tiePool = [];
+// pointing at a company outlines it in both lanes (the lanes pause while the pointer is over them)
 let hotKey = null;
-let reelsInView = true;
-let tiesRaf = 0;
-
-function tieAt(i) {
-  if (!tiePool[i]) {
-    const g = document.createElementNS(SVG_NS, "g");
-    const path = document.createElementNS(SVG_NS, "path");
-    const a = document.createElementNS(SVG_NS, "circle");
-    const b = document.createElementNS(SVG_NS, "circle");
-    a.setAttribute("r", "3.5");
-    b.setAttribute("r", "3.5");
-    g.append(path, a, b);
-    tiesSvg.appendChild(g);
-    tiePool[i] = { g, path, a, b };
-  }
-  return tiePool[i];
-}
-
-function drawTies() {
-  const box = reelsBox.getBoundingClientRect();
-  const tw = tapeReel.win.getBoundingClientRect();
-  const ww = wireReel.win.getBoundingClientRect();
-  const side = ww.left >= tw.right - 1; // columns side by side: wires cross the gutter
-  const stacked = !side && reelAxis === "x" && ww.top >= tw.bottom - 1; // phone rows: wires drop between them
-  let n = 0;
-  if (side || stacked) {
-    const lo = (w) => (side ? w.top : w.left);
-    const hi = (w) => (side ? w.bottom : w.right);
-    const mid = (r) => (side ? (r.top + r.bottom) / 2 : (r.left + r.right) / 2);
-    // how far a point is inside a window: 0 at the soft edge, 1 once clear of it (no soft edges when still)
-    const inside = (c, w) => {
-      if (c < lo(w) || c > hi(w)) return 0;
-      if (!reelAxis) return 1;
-      const fade = (hi(w) - lo(w)) * 0.16;
-      return Math.min(1, (c - lo(w)) / fade, (hi(w) - c) / fade);
-    };
-    const span = side ? tw.height : tw.width;
-    const ends = (els, w) =>
-      els
-        .map((el) => {
-          const r = el.getBoundingClientRect();
-          const c = mid(r);
-          return { el, r, c, v: inside(c, w) };
-        })
-        .filter((e) => e.v > 0);
-
-    for (const set of tieSets) {
-      const A = ends(set.tape, tw);
-      if (!A.length) continue;
-      const B = ends(set.wire, ww);
-      for (const a of A) {
-        for (const b of B) {
-          // the straighter the wire, the stronger it reads; it fades as it leaves either column
-          const near = 1 - Math.min(1, Math.abs(a.c - b.c) / span);
-          const o = a.v * b.v * (0.18 + 0.82 * near * near);
-          if (o < 0.03) continue;
-          const tie = tieAt(n++);
-          let x1, y1, x2, y2, d;
-          if (side) {
-            // out from the end of the tape name, across the gutter, into the wire column's mark
-            const nameEnd = a.el.querySelector(".name").getBoundingClientRect().right;
-            x1 = nameEnd + 14 - box.left;
-            y1 = a.c - box.top;
-            const edge = tw.right - box.left;
-            x2 = ww.left - 10 - box.left;
-            y2 = b.c - box.top;
-            const m = (edge + x2) / 2;
-            d = `M${x1} ${y1}H${edge}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
-          } else {
-            x1 = a.c - box.left;
-            y1 = a.r.bottom - 6 - box.top;
-            x2 = b.c - box.left;
-            y2 = b.r.top + 6 - box.top;
-            const m = (y1 + y2) / 2;
-            d = `M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;
-          }
-          tie.path.setAttribute("d", d);
-          tie.a.setAttribute("cx", x1);
-          tie.a.setAttribute("cy", y1);
-          tie.b.setAttribute("cx", x2);
-          tie.b.setAttribute("cy", y2);
-          const hot = set.key === hotKey;
-          tie.g.setAttribute("class", hot ? "tie is-hot" : "tie");
-          tie.g.style.opacity = (hotKey && !hot ? o * 0.3 : o).toFixed(3);
-          tie.g.style.display = "";
-        }
-      }
-    }
-  }
-  for (let i = n; i < tiePool.length; i++) tiePool[i].g.style.display = "none";
-}
-
-function tieLoop() {
-  drawTies();
-  tiesRaf = requestAnimationFrame(tieLoop);
-}
-function runTies() {
-  cancelAnimationFrame(tiesRaf);
-  tiesRaf = 0;
-  if (reelAxis && reelsInView) tiesRaf = requestAnimationFrame(tieLoop);
-  else requestAnimationFrame(drawTies); // still columns: draw once, after layout
-}
-
-// called whenever the columns are (re)built: gather every copy of each shared company
-function customerTies() {
-  tieSets = bothKeys.map((key) => ({
-    key,
-    tape: [...tapeReel.list.querySelectorAll(`[data-c="${key}"]`)],
-    wire: [...wireReel.list.querySelectorAll(`[data-c="${key}"]`)],
-  }));
-  runTies();
-}
-
-// pointing at a name lights that company up wherever it appears (the columns pause on hover)
 function setHot(key) {
   if (key === hotKey) return;
   hotKey = key;
-  reelsBox.classList.toggle("has-hot", Boolean(key));
   reelsBox.querySelectorAll(".reel-list li").forEach((li) => li.classList.toggle("is-hot", li.dataset.c === key));
-  if (!tiesRaf) drawTies();
 }
 reelsBox.addEventListener("pointerover", (e) => {
   const li = e.target.closest(".reel-list li");
@@ -406,13 +281,18 @@ reelsBox.addEventListener("pointerover", (e) => {
 });
 reelsBox.addEventListener("pointerleave", () => setHot(null));
 
+// the pause button: moving content needs a way to stop it
+const reelsToggle = document.querySelector(".reels-toggle");
+reelsToggle.addEventListener("click", () => {
+  const paused = reelsToggle.getAttribute("aria-pressed") !== "true";
+  reelsToggle.setAttribute("aria-pressed", String(paused));
+  reelsToggle.querySelector(".reels-toggle-label").textContent = paused ? "Play the lists" : "Pause the lists";
+  reelsBox.classList.toggle("is-paused", paused);
+});
+
 // rest when the section is off screen
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => {
-    reelsInView = entry.isIntersecting;
-    reelsBox.classList.toggle("is-idle", !reelsInView);
-    runTies();
-  }).observe(reelsBox);
+  new IntersectionObserver(([entry]) => reelsBox.classList.toggle("is-idle", !entry.isIntersecting)).observe(reelsBox);
 }
 
 /* ---------- Process: the wire runs down the line; each stage lights up as it arrives ---------- */
@@ -434,10 +314,85 @@ const frames = stations.map((st) => {
 // stages from the zinc bath on are drawn in silver
 const zincFrom = stations.findIndex((st) => st.classList.contains("station-zinc"));
 stations.forEach((st, i) => st.classList.toggle("is-zinc", i >= zincFrom));
+
+// the line monitor: a rolling stage number, the stage name, and a segment per stage that jumps to it
+const glow = document.querySelector(".run-glow");
+const stageNames = stations.map((st) => st.querySelector("h3").textContent.trim());
+const consoleReel = document.querySelector(".console-n-reel");
+const consoleName = document.querySelector(".console-name");
+consoleReel.replaceChildren(...stageNames.map((_, i) => Object.assign(document.createElement("span"), { textContent: i + 1 })));
+const segs = stageNames.map((name, i) => {
+  const li = document.createElement("li");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "console-seg";
+  b.classList.toggle("is-zinc", i >= zincFrom);
+  b.setAttribute("aria-label", `Stage ${i + 1}, ${name}`);
+  li.append(b);
+  document.querySelector(".console-steps").append(li);
+  return b;
+});
+let current = -1;
+function setCurrent(i) {
+  if (i === current) return;
+  const from = current;
+  current = i;
+  consoleReel.style.setProperty("--i", i);
+  segs.forEach((b, j) => {
+    b.classList.toggle("is-current", j === i);
+    if (j === i) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+  if (!consoleName.classList.contains("is-preview")) showName(i, from >= 0);
+}
+function showName(i, animate) {
+  consoleName.textContent = stageNames[i];
+  if (animate && !reduceMotion()) gsap.fromTo(consoleName, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.35, ease: "power2.out", overwrite: true });
+}
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// pointing at a segment previews its stage's name; leaving it shows the current stage again
+segs.forEach((b, i) => {
+  const preview = () => {
+    gsap.killTweensOf(consoleName);
+    gsap.set(consoleName, { clearProps: "transform,opacity" });
+    consoleName.classList.add("is-preview");
+    consoleName.textContent = stageNames[i];
+  };
+  const restore = () => {
+    consoleName.classList.remove("is-preview");
+    consoleName.textContent = stageNames[Math.max(current, 0)];
+  };
+  b.addEventListener("pointerenter", preview);
+  b.addEventListener("focus", preview);
+  b.addEventListener("pointerleave", restore);
+  b.addEventListener("blur", restore);
+  b.addEventListener("click", () => goToStage(i));
+});
+let lineTrigger = null; // the scroll range that drives the wire, when there is one
+let pageTrack = null; // the sideways tween that the page scroll drives, on desktop
+function goToStage(i) {
+  let y;
+  if (lineTrigger && runVertical) {
+    // stacked: the scroll position at which the wire reaches this stage
+    y = lineTrigger.start + Math.min(1, thresholds[i] + 0.004) * (lineTrigger.end - lineTrigger.start);
+  } else if (lineTrigger && pageTrack) {
+    // sideways: the line's start and end are times on the sideways tween, and the page scroll maps
+    // onto that tween evenly, so find when the wire reaches this stage and convert it to a scroll position
+    const time = lineTrigger.start + Math.min(1, thresholds[i] + 0.004) * (lineTrigger.end - lineTrigger.start);
+    const st = pageTrack.scrollTrigger;
+    y = st.start + (time / pageTrack.duration()) * (st.end - st.start);
+  } else {
+    // still page: bring the stage up under the header and the monitor
+    y = verticalTarget(stations[i]) - 64;
+  }
+  gsap.to(window, { scrollTo: { y, autoKill: true }, duration: reduceMotion() ? 0 : 1.1, ease: "power3.inOut" });
+}
+setCurrent(0);
 let thresholds = [];
 let runP = 0;
 let runLen = 0;
 let runVertical = false;
+let zincP = 0.5;
 const lit = stations.map(() => false);
 
 function measureLine(vertical) {
@@ -462,23 +417,36 @@ function measureLine(vertical) {
   // the wire turns silver as it leaves the zinc bath, halfway past stage 4
   const zinc = document.querySelector(".station-zinc");
   const zincAt = vertical ? zinc.offsetTop + zinc.offsetHeight / 2 : zinc.offsetLeft + zinc.offsetWidth / 2;
-  wireRun.style.setProperty("--zinc-at", `${((zincAt / len) * 100).toFixed(2)}%`);
+  zincP = zincAt / len;
+  wireRun.style.setProperty("--zinc-at", `${(zincP * 100).toFixed(2)}%`);
   setRun(runP);
 }
+
+// photos load lazily and can resize the stages after the first measure: measure the line and frames again
+new ResizeObserver(() => runLen && measureLine(runVertical)).observe(document.querySelector(".stations"));
 
 function setRun(p) {
   runP = p;
   wireRun.style.setProperty("--p", p.toFixed(4));
   const d = p * runLen;
-  tip.style.transform = runVertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
+  const move = runVertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
+  tip.style.transform = move;
+  // the light travels with the tip and warms near the zinc bath
+  glow.style.transform = move;
+  glow.style.setProperty("--p", p.toFixed(3));
+  glow.style.setProperty("--heat", Math.max(0, 1 - Math.abs(p - zincP) / 0.1).toFixed(3));
   // only touch a stage when its state changes
+  let last = -1;
   stations.forEach((st, i) => {
     const on = p >= thresholds[i] - 0.002;
+    if (on) last = i;
     if (on === lit[i]) return;
     lit[i] = on;
     st.classList.toggle("is-on", on);
     dots[i].classList.toggle("is-on", on);
+    segs[i].classList.toggle("is-on", on);
   });
+  setCurrent(Math.max(last, 0));
 }
 
 // each frame is drawn by the scroll itself: it starts as its photo comes in and closes while the photo is in full view
@@ -505,17 +473,34 @@ function processLine(horizontal) {
   const onRefresh = () => measureLine(vertical);
   ScrollTrigger.addEventListener("refresh", onRefresh);
   const proxy = { p: 0 };
-  gsap.to(proxy, {
+  const tween = gsap.to(proxy, {
     p: 1,
     ease: "none",
     onUpdate: () => setRun(proxy.p),
     scrollTrigger: horizontal
       // locked to the page (the sideways scroll is already smoothed; smoothing again made it trail)
       ? { trigger: ".process-run", containerAnimation: horizontal, start: "left 72%", end: "right 78%", scrub: true }
-      : { trigger: ".process-run", start: "top 70%", end: "bottom 65%", scrub: true },
+      : { trigger: ".process-run", start: "top 55%", end: "bottom 55%", scrub: true },
   });
+  lineTrigger = tween.scrollTrigger;
+  if (horizontal) {
+    // the heading and monitor stay put while the line runs under them: they move right exactly as far as the page moves left
+    const panel = document.querySelector(".panel-process");
+    gsap.fromTo(
+      ".process-side",
+      { x: 0 },
+      {
+        x: () => panel.offsetWidth - window.innerWidth,
+        ease: "none",
+        scrollTrigger: { trigger: panel, containerAnimation: horizontal, start: "left left", end: "right right", scrub: true, invalidateOnRefresh: true },
+      },
+    );
+  }
   drawFrames(horizontal);
-  return () => ScrollTrigger.removeEventListener("refresh", onRefresh);
+  return () => {
+    ScrollTrigger.removeEventListener("refresh", onRefresh);
+    lineTrigger = null;
+  };
 }
 
 /* ---------- Layouts ---------- */
@@ -545,6 +530,7 @@ document.fonts.ready.then(() => {
 
     // One horizontal pixel = one vertical pixel, so a panel's offset is its scroll target
     scrollTargetFor = (el) => horizontal.scrollTrigger.start + el.offsetLeft;
+    pageTrack = horizontal;
 
     panels.forEach((panel) => {
       ScrollTrigger.create({
@@ -586,6 +572,7 @@ document.fonts.ready.then(() => {
       undoReveals();
       undoLine();
       scrollTargetFor = verticalTarget;
+      pageTrack = null;
     };
   });
 
@@ -630,7 +617,13 @@ document.fonts.ready.then(() => {
   // Reduced motion: everything visible, no movement
   mm.add("(prefers-reduced-motion: reduce)", () => {
     measureLine(true);
+    const onRefresh = () => measureLine(true);
+    ScrollTrigger.addEventListener("refresh", onRefresh);
     setRun(1);
+    // the monitor follows the stage in the middle of the screen
+    stations.forEach((st, i) =>
+      ScrollTrigger.create({ trigger: st, start: "top 55%", end: "bottom 55%", onToggle: (self) => self.isActive && setCurrent(i) }),
+    );
     frames.forEach(({ trace }) => (trace.style.strokeDashoffset = "0"));
     customerReels(null);
     heroHeaderTrigger();
@@ -647,6 +640,7 @@ document.fonts.ready.then(() => {
         onToggle: (self) => self.isActive && setActive(panel.id),
       });
     });
+    return () => ScrollTrigger.removeEventListener("refresh", onRefresh);
   });
 
   ScrollTrigger.refresh();
@@ -674,12 +668,123 @@ const fitSlot = (input) => {
   const cs = getComputedStyle(input);
   measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const text = input.value || input.placeholder;
-  input.style.width = `${Math.ceil(measure.measureText(text).width) + 10}px`;
+  input.style.width = `${Math.ceil(measure.measureText(text).width) + 4}px`;
 };
-const fitSlots = () => form.querySelectorAll("input.slot").forEach(fitSlot);
+// the product choice is as wide as the chosen product, not the longest one
+const fitSelect = (select) => {
+  const cs = getComputedStyle(select);
+  measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  select.style.width = `${Math.ceil(measure.measureText(select.value).width) + 2}px`;
+};
+const fitSlots = () => {
+  form.querySelectorAll("input.slot").forEach(fitSlot);
+  fitSelect(form.elements.product);
+};
 form.querySelectorAll("input.slot").forEach((input) => input.addEventListener("input", () => fitSlot(input)));
 document.fonts.ready.then(fitSlots);
 window.addEventListener("resize", fitSlots);
+
+// the size hint follows the product: tape is thickness × width, wire a diameter, strip width × thickness
+const SIZE_HINTS = {
+  "galvanised steel tape": "0.5 × 35 mm",
+  "galvanised wire": "2.5 mm",
+  "galvanised strip": "4 × 0.8 mm",
+  "something else": "size or spec",
+};
+const productSel = form.elements.product;
+const sizeInput = form.elements.size;
+productSel.addEventListener("change", () => {
+  sizeInput.placeholder = SIZE_HINTS[productSel.value] || "";
+  fitSlot(sizeInput);
+  fitSelect(productSel);
+});
+
+// "Request a quote" on a product card: the enquiry opens with that product chosen
+document.querySelectorAll("[data-product]").forEach((link) =>
+  link.addEventListener("click", () => {
+    productSel.value = link.dataset.product;
+    productSel.dispatchEvent(new Event("change", { bubbles: true }));
+  }),
+);
+
+// quantity takes a number only
+form.elements.quantity.addEventListener("input", (e) => {
+  const clean = e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
+  if (clean !== e.target.value) {
+    e.target.value = clean;
+    fitSlot(e.target);
+  }
+});
+
+// a field marked as missing clears as soon as something is typed in it
+form.querySelectorAll("[required]").forEach((input) =>
+  input.addEventListener("input", () => {
+    if (input.getAttribute("aria-invalid") === "true" && input.value.trim()) input.setAttribute("aria-invalid", "false");
+  }),
+);
+
+/* The email it makes, filled in as the buyer types */
+const slip = document.querySelector(".slip");
+const slipFields = slip ? [...slip.querySelectorAll("[data-slip]")] : [];
+const slipReady = slip?.querySelector(".slip-ready-text");
+const enquiryValues = () => {
+  const v = (name) => form.elements[name].value.trim();
+  return {
+    product: v("product"),
+    size: v("size"),
+    quantity: v("quantity") && `about ${v("quantity")} tonnes`,
+    city: v("city"),
+    name: v("name"),
+    company: v("company"),
+    contact: v("contact"),
+    subject: `Enquiry: ${v("product")}${v("company") ? ` for ${v("company")}` : ""}`,
+  };
+};
+function updateSlip() {
+  if (!slip) return;
+  const vals = enquiryValues();
+  slipFields.forEach((dd) => {
+    const next = vals[dd.dataset.slip] || "";
+    if (dd.textContent === next) return;
+    dd.textContent = next;
+    if (!next) return;
+    // a quick glint on the line that changed
+    dd.classList.add("is-new");
+    clearTimeout(dd.glint);
+    dd.glint = setTimeout(() => dd.classList.remove("is-new"), 60);
+  });
+  const missing = [!vals.name && "your name", !vals.contact && "email or phone"].filter(Boolean);
+  slip.classList.toggle("is-ready", !missing.length);
+  slipReady.textContent = missing.length ? `Still needed: ${missing.join(", ")}` : "Ready to send";
+}
+form.addEventListener("input", updateSlip);
+form.addEventListener("change", updateSlip);
+updateSlip();
+
+// copy the phone number or email address, with a short confirmation on the button
+const copyStatus = document.querySelector(".copy-status");
+document.querySelectorAll(".copy").forEach((btn) => {
+  const label = btn.querySelector(".copy-label");
+  btn.addEventListener("click", async () => {
+    const text = btn.dataset.copy;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // clipboard blocked: select the text instead, so it can be copied by hand
+      window.getSelection().selectAllChildren(btn.parentElement.querySelector(".direct-value"));
+    }
+    label.textContent = ok ? "Copied" : "Selected";
+    btn.classList.toggle("is-done", ok);
+    copyStatus.textContent = ok ? `Copied ${text}` : "";
+    clearTimeout(btn.reset);
+    btn.reset = setTimeout(() => {
+      label.textContent = "Copy";
+      btn.classList.remove("is-done");
+    }, 1800);
+  });
+});
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();

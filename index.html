@@ -129,7 +129,8 @@
             <p>Supplied in coils or pads, to IS 3975 or your specification.</p>
             <a class="text-link" href="#contact" data-nav>Ask for the catalogue</a>
           </header>
-          <!-- TODO: add confirmed size ranges and zinc coating weights -->
+          <!-- TODO: add confirmed size ranges and zinc coating weights.
+               "Request a quote" on each card opens Contact with that product already chosen -->
           <!-- The cards are dealt in from the right as the section scrolls in (src/main.js, products) -->
           <ul class="products">
             <li class="product">
@@ -142,6 +143,7 @@
                   <li>Hot-dip galvanised</li>
                   <li>Coils or pads</li>
               </ul>
+              <a class="text-link product-cta" href="#contact" data-nav data-product="galvanised steel tape">Request a quote for tape</a>
             </li>
             <li class="product">
               <div class="product-media">
@@ -153,6 +155,7 @@
                   <li>Round wire</li>
                   <li>Flat strip</li>
               </ul>
+              <a class="text-link product-cta" href="#contact" data-nav data-product="galvanised wire">Request a quote for wire or strip</a>
             </li>
           </ul>
         </section>
@@ -160,11 +163,23 @@
         <!-- 4. Process: a production line the wire runs through (a real sequence, so it is numbered) -->
         <section class="panel panel-process" id="process" aria-labelledby="process-title">
           <!-- TODO: confirm the stages used at the Alwar plant. Images are 3D renders (tools/renders); swap in plant photos when available -->
-          <header class="panel-head">
-            <h2 id="process-title">From steel coil to cable armour</h2>
-            <p>Six stages under one roof. The wire leaves the zinc bath silver.</p>
-          </header>
+          <!-- On desktop this column stays put while the line runs past it -->
+          <div class="process-side">
+            <header class="panel-head">
+              <h2 id="process-title">From steel coil to cable armour</h2>
+              <p>Six stages under one roof. The wire leaves the zinc bath silver.</p>
+            </header>
+            <!-- The line monitor: the stage the wire has reached; each segment jumps to its stage (filled in by src/main.js) -->
+            <nav class="console" aria-label="Process stages">
+              <p class="console-now" aria-hidden="true">
+                <span class="console-step">Stage <span class="console-n"><span class="console-n-reel"></span></span> of 6</span>
+                <span class="console-name"></span>
+              </p>
+              <ol class="console-steps"></ol>
+            </nav>
+          </div>
           <div class="process-run">
+            <span class="run-glow" aria-hidden="true"></span>
             <ol class="stations">
               <li class="station">
                 <div class="station-shot">
@@ -226,68 +241,62 @@
           </div>
         </section>
 
-        <!-- 5. Customers: one column per product, running in opposite directions -->
+        <!-- 5. Customers: one lane per product, running in opposite directions -->
         <section class="panel panel-customers" id="customers" aria-labelledby="customers-title">
           <div class="customers-side">
             <header class="panel-head">
               <h2 id="customers-title">Who we supply</h2>
               <p>Tape, wire and strip for power and telecom cable makers and steel processors.</p>
             </header>
-            <p class="ties-key">
-              <svg class="ties-key-mark" viewBox="0 0 44 20" aria-hidden="true"><path d="M4 15C22 15 22 5 40 5" /><circle cx="4" cy="15" r="3" /><circle cx="40" cy="5" r="3" /></svg>
-              <span>15 companies in all. A wire joins the three that take both products: Delton Cables, Paramount Communications and Tirupati Plastomatics.</span>
-            </p>
+            <!-- moving content needs a way to stop it (WCAG 2.2.2); hover and focus also pause it -->
+            <button class="reels-toggle" type="button" aria-pressed="false">
+              <svg class="reels-toggle-icon" viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M5 3.5v9M11 3.5v9" /><path class="i-play" d="M5 3.2v9.6L12.6 8z" /></svg>
+              <span class="reels-toggle-label">Pause the lists</span>
+            </button>
           </div>
-          <!-- Each product's own customers, from the client's lists. The columns run continuously
-               (src/main.js, customerReels): tape downwards, wire and strip upwards. As they pass,
-               a wire joins each company that appears in both (customerTies).
+          <!-- Each product's own customers, from the client's lists. The lanes run continuously
+               (src/main.js, customerReels): tape downwards, wire and strip upwards; the ruler ticks
+               down each edge travel with the names. Pointing at a company outlines it in both lanes.
                Brand marks come from each company's own website; an initial where none was found -->
           <div class="reels">
             <div class="reel reel-down">
               <div class="reel-head">
-                <img class="reel-thumb" src="/images/product-tape.jpg" alt="" width="52" height="52" loading="lazy" />
-                <div>
-                  <h3 class="reel-title" id="reel-tape">Galvanised steel tape</h3>
-                  <p class="reel-count">13 companies</p>
-                </div>
+                <img class="reel-thumb" src="/images/product-tape.jpg" alt="" width="44" height="44" loading="lazy" />
+                <h3 class="reel-title" id="reel-tape">Galvanised steel tape</h3>
               </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-tape">
-                  <li data-c="delton"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></li>
-                  <li data-c="paramount"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></li>
-                  <li data-c="elkay"><span class="mark mark-initial" aria-hidden="true">E</span><span class="name">Elkay Telelinks</span></li>
-                  <li data-c="stmc"><span class="mark mark-initial" aria-hidden="true">S</span><span class="name">STMC</span></li>
-                  <li data-c="gulix"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Gulix</span></li>
-                  <li data-c="krishna"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Krishna Udyog</span></li>
-                  <li data-c="maa-durga"><span class="mark mark-initial" aria-hidden="true">M</span><span class="name">Maa Durga Steel</span></li>
-                  <li data-c="rajshree"><span class="mark mark-initial" aria-hidden="true">R</span><span class="name">Rajshree Cables</span></li>
-                  <li data-c="ganpati"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Ganpati Rolling</span></li>
-                  <li data-c="jv"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JV Industries</span></li>
-                  <li data-c="tirupati"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></li>
-                  <li data-c="kanhha"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Kanhha Cables</span></li>
-                  <li data-c="jmw"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JMW Industries</span></li>
+                  <li data-c="delton"><span class="tag"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></span></li>
+                  <li data-c="paramount"><span class="tag"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></span></li>
+                  <li data-c="elkay"><span class="tag"><span class="mark mark-initial" aria-hidden="true">E</span><span class="name">Elkay Telelinks</span></span></li>
+                  <li data-c="stmc"><span class="tag"><span class="mark mark-initial" aria-hidden="true">S</span><span class="name">STMC</span></span></li>
+                  <li data-c="gulix"><span class="tag"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Gulix</span></span></li>
+                  <li data-c="krishna"><span class="tag"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Krishna Udyog</span></span></li>
+                  <li data-c="maa-durga"><span class="tag"><span class="mark mark-initial" aria-hidden="true">M</span><span class="name">Maa Durga Steel</span></span></li>
+                  <li data-c="rajshree"><span class="tag"><span class="mark mark-initial" aria-hidden="true">R</span><span class="name">Rajshree Cables</span></span></li>
+                  <li data-c="ganpati"><span class="tag"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Ganpati Rolling</span></span></li>
+                  <li data-c="jv"><span class="tag"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JV Industries</span></span></li>
+                  <li data-c="tirupati"><span class="tag"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></span></li>
+                  <li data-c="kanhha"><span class="tag"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Kanhha Cables</span></span></li>
+                  <li data-c="jmw"><span class="tag"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JMW Industries</span></span></li>
                 </ul>
               </div>
             </div>
             <div class="reel reel-up">
               <div class="reel-head">
-                <img class="reel-thumb" src="/images/product-wire.jpg" alt="" width="52" height="52" loading="lazy" />
-                <div>
-                  <h3 class="reel-title" id="reel-wire">Galvanised wire and strip</h3>
-                  <p class="reel-count">5 companies</p>
-                </div>
+                <img class="reel-thumb" src="/images/product-wire.jpg" alt="" width="44" height="44" loading="lazy" />
+                <h3 class="reel-title" id="reel-wire">Galvanised wire and strip</h3>
               </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-wire">
-                  <li data-c="havells"><span class="mark mark-initial" aria-hidden="true">H</span><span class="name">Havells India</span></li>
-                  <li data-c="delton"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></li>
-                  <li data-c="special"><img class="mark" src="/images/customers/special-cables.png" alt="" width="40" height="40" /><span class="name">Special Cables</span></li>
-                  <li data-c="paramount"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></li>
-                  <li data-c="tirupati"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></li>
+                  <li data-c="havells"><span class="tag"><span class="mark mark-initial" aria-hidden="true">H</span><span class="name">Havells India</span></span></li>
+                  <li data-c="delton"><span class="tag"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></span></li>
+                  <li data-c="special"><span class="tag"><img class="mark" src="/images/customers/special-cables.png" alt="" width="40" height="40" /><span class="name">Special Cables</span></span></li>
+                  <li data-c="paramount"><span class="tag"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></span></li>
+                  <li data-c="tirupati"><span class="tag"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></span></li>
                 </ul>
               </div>
             </div>
-            <svg class="ties" aria-hidden="true"></svg>
           </div>
         </section>
 
@@ -310,65 +319,107 @@
 
         <!-- 7. Contact -->
         <section class="panel panel-contact" id="contact" aria-labelledby="contact-title">
-          <h2 id="contact-title" class="contact-title">Tell us what you need</h2>
+          <div class="contact-grid">
+            <div class="contact-main">
+              <h2 id="contact-title" class="contact-title">Tell us what you need</h2>
 
-          <!-- The enquiry reads as one sentence: product, size, quantity, destination.
-               Sending opens the buyer's email app with it filled in (no form backend yet) -->
-          <form class="enquiry" novalidate>
-            <p class="enquiry-line">
-              We need
-              <label class="sr-only" for="f-product">Product</label>
-              <span class="slot slot-select"><select id="f-product" name="product">
-                <option>galvanised steel tape</option>
-                <option>galvanised wire</option>
-                <option>galvanised strip</option>
-                <option>something else</option>
-              </select></span>, size
-              <label class="sr-only" for="f-size">Size</label>
-              <input class="slot slot-size" id="f-size" name="size" placeholder="0.5 × 35 mm" autocomplete="off" />, about
-              <label class="sr-only" for="f-qty">Quantity in tonnes</label>
-              <input class="slot slot-qty" id="f-qty" name="quantity" inputmode="decimal" placeholder="20" autocomplete="off" />
-              tonnes, delivered to
-              <label class="sr-only" for="f-city">Delivery city</label>
-              <input class="slot slot-city" id="f-city" name="city" placeholder="your city" autocomplete="address-level2" />.
-            </p>
+              <!-- The enquiry reads as one sentence: product, size, quantity, destination.
+                   Sending opens the buyer's email app with it filled in (no form backend yet) -->
+              <form class="enquiry" novalidate>
+                <p class="enquiry-line">
+                  We need
+                  <label class="sr-only" for="f-product">Product</label>
+                  <span class="slot slot-select"><select id="f-product" name="product">
+                    <option>galvanised steel tape</option>
+                    <option>galvanised wire</option>
+                    <option>galvanised strip</option>
+                    <option>something else</option>
+                  </select></span>, size
+                  <label class="sr-only" for="f-size">Size</label>
+                  <input class="slot slot-size" id="f-size" name="size" placeholder="0.5 × 35 mm" autocomplete="off" />, about
+                  <label class="sr-only" for="f-qty">Quantity in tonnes</label>
+                  <input class="slot slot-qty" id="f-qty" name="quantity" inputmode="decimal" placeholder="20" autocomplete="off" />
+                  tonnes, delivered to
+                  <label class="sr-only" for="f-city">Delivery city</label>
+                  <input class="slot slot-city" id="f-city" name="city" placeholder="your city" autocomplete="address-level2" />.
+                </p>
 
-            <div class="enquiry-you">
-              <div class="field">
-                <label for="f-name">Your name</label>
-                <input id="f-name" name="name" autocomplete="name" required />
-              </div>
-              <div class="field">
-                <label for="f-company">Company</label>
-                <input id="f-company" name="company" autocomplete="organization" />
-              </div>
-              <div class="field">
-                <label for="f-contact">Email or phone</label>
-                <input id="f-contact" name="contact" autocomplete="email" required />
-              </div>
+                <div class="enquiry-you">
+                  <div class="field">
+                    <label for="f-name">Your name</label>
+                    <input id="f-name" name="name" autocomplete="name" required />
+                  </div>
+                  <div class="field">
+                    <label for="f-company">Company</label>
+                    <input id="f-company" name="company" autocomplete="organization" />
+                  </div>
+                  <div class="field">
+                    <label for="f-contact">Email or phone</label>
+                    <input id="f-contact" name="contact" autocomplete="email" required />
+                  </div>
+                </div>
+
+                <div class="enquiry-foot">
+                  <button class="btn btn-solid" type="submit">Send enquiry</button>
+                  <p class="form-status" role="status" aria-live="polite">Opens your email app with the enquiry filled in.</p>
+                </div>
+              </form>
             </div>
 
-            <div class="enquiry-foot">
-              <button class="btn btn-solid" type="submit">Send enquiry</button>
-              <p class="form-status" role="status" aria-live="polite">Opens your email app with the enquiry filled in.</p>
-            </div>
-          </form>
+            <!-- The email as it will be sent, filled in live from the form (src/main.js, enquiry).
+                 Hidden from screen readers: it repeats the form above -->
+            <aside class="slip" aria-hidden="true">
+              <p class="slip-caption">The email you'll send</p>
+              <div class="slip-card">
+                <dl class="slip-head">
+                  <div><dt>To</dt><dd>alwar@khandelwalbusar.com</dd></div>
+                  <div><dt>Subject</dt><dd data-slip="subject"></dd></div>
+                </dl>
+                <dl class="slip-body">
+                  <div><dt>Product</dt><dd data-slip="product"></dd></div>
+                  <div><dt>Size</dt><dd data-slip="size"></dd></div>
+                  <div><dt>Quantity</dt><dd data-slip="quantity"></dd></div>
+                  <div><dt>Deliver to</dt><dd data-slip="city"></dd></div>
+                  <div class="slip-gap"><dt>Name</dt><dd data-slip="name"></dd></div>
+                  <div><dt>Company</dt><dd data-slip="company"></dd></div>
+                  <div><dt>Reply to</dt><dd data-slip="contact"></dd></div>
+                </dl>
+                <p class="slip-ready">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                  <span class="slip-ready-text"></span>
+                </p>
+              </div>
+            </aside>
+          </div>
 
           <!-- Seeded from khandelwalbusar.com/contact_us and the GST register; confirm before launch -->
           <div class="direct">
-            <a class="direct-item" href="tel:+919999973404">
+            <div class="direct-item">
               <span class="direct-label">Call sales</span>
-              <span class="direct-value">+91 99999 73404</span>
-            </a>
-            <a class="direct-item" href="mailto:alwar@khandelwalbusar.com">
+              <span class="direct-row">
+                <a class="direct-value" href="tel:+919999973404">+91 99999 73404</a>
+                <button class="copy" type="button" data-copy="+91 99999 73404" aria-label="Copy the phone number">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </span>
+            </div>
+            <div class="direct-item">
               <span class="direct-label">Email</span>
-              <span class="direct-value">alwar@khandelwalbusar.com</span>
-            </a>
+              <span class="direct-row">
+                <a class="direct-value" href="mailto:alwar@khandelwalbusar.com">alwar@khandelwalbusar.com</a>
+                <button class="copy" type="button" data-copy="alwar@khandelwalbusar.com" aria-label="Copy the email address">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </span>
+            </div>
             <div class="direct-item">
               <span class="direct-label">Plant</span>
               <span class="direct-value direct-address">Plot A-22, Matsya Industrial Area, Alwar 301030, Rajasthan</span>
               <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Plot%20A-22%2C%20Matsya%20Industrial%20Area%2C%20Alwar%20301030%2C%20Rajasthan" target="_blank" rel="noopener">Get directions</a>
             </div>
+            <p class="sr-only copy-status" role="status" aria-live="polite"></p>
           </div>
 
           <footer class="site-footer">
