@@ -53,6 +53,7 @@ Starter content, to be confirmed or changed:
 | Plant address: Plot A-22, Matsya Industrial Area, Alwar 301030 | GST register (GSTIN 08AABCK2365E1ZR); the company site gives PIN 301001 |
 | Sales phone +91 99999 73404, email alwar@khandelwalbusar.com | khandelwalbusar.com/contact_us |
 | Customer list | Provided by the client |
+| Customer logos (Delton, Paramount, Special Cables, Tirupati Plastomatics) | Symbol cropped from each company's own website header (`public/images/customers/`); the other customers show an initial until you have their logos. Havells' site blocks automated downloads, so it needs adding by hand |
 | IS 3975 reference and process stages | Standard practice for cable armouring tape, wire and strip; not confirmed for this plant |
 
 No public source gives the Alwar plant's capacity, so the site does not show one.
