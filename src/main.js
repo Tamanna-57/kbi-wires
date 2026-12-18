@@ -145,22 +145,14 @@ function reveals(base) {
       gsap.from(el, { y: 18, opacity: 0, duration: 0.9, ease: "power2.out", scrollTrigger: at(el, { start: horizontal ? "left 85%" : "top 90%" }) });
     });
 
-  // Company figures: the rule draws, numbers settle in and count up
-  const figures = document.querySelector(".figures");
-  if (figures) {
-    const tl = gsap.timeline({ scrollTrigger: at(figures) });
-    tl.from(".figure", { y: 24, opacity: 0, duration: 0.9, stagger: 0.1, ease: "power3.out" });
-    gsap.utils.toArray("[data-count]").forEach((el) => {
-      const end = Number(el.dataset.count);
-      const counter = { v: 0 };
-      tl.to(counter, {
-        v: end,
-        duration: 1.4,
-        ease: "power2.out",
-        onUpdate: () => (el.textContent = Math.round(counter.v)),
-      }, 0.1);
+  // Company figures: each one rises and its digits roll into place like a meter, as that figure comes into view
+  gsap.utils.toArray(".figure").forEach((fig) => {
+    const tl = gsap.timeline({ scrollTrigger: at(fig, { start: horizontal ? "left 76%" : "top 86%" }) });
+    tl.from(fig, { y: 24, opacity: 0, duration: 0.9, ease: "power3.out" });
+    fig.querySelectorAll(".odo-strip").forEach((strip, i) => {
+      tl.from(strip, { yPercent: 0, duration: 1.9, ease: "power4.out" }, 0.1 + i * 0.12);
     });
-  }
+  });
 
   // Customers: the two lanes rise into place
   const reelsEl = document.querySelector(".reels");
@@ -193,6 +185,29 @@ function reveals(base) {
 
   return () => splits.forEach((s) => s.revert());
 }
+
+/* ---------- Company figures: digit reels ---------- */
+// Each digit becomes a strip of 0-9 twice over (drawn by CSS, so it stays out of the page text), set to rest on
+// its value; the reveal rolls it up from 0.
+// A hidden copy of the digit keeps its natural width, and the real number stays readable to screen readers.
+document.querySelectorAll(".odo").forEach((odo) => {
+  const value = odo.textContent.trim();
+  const reels = document.createElement("span");
+  reels.className = "odo-reels";
+  reels.setAttribute("aria-hidden", "true");
+  [...value].forEach((ch) => {
+    const d = Number(ch);
+    const col = document.createElement("span");
+    col.className = "odo-d";
+    const sizer = Object.assign(document.createElement("span"), { className: "odo-sizer", textContent: ch });
+    const strip = document.createElement("span");
+    strip.className = "odo-strip";
+    col.append(sizer, strip);
+    reels.append(col);
+    gsap.set(strip, { yPercent: -(10 + d) * 5 });
+  });
+  odo.replaceChildren(Object.assign(document.createElement("span"), { className: "sr-only", textContent: value }), reels);
+});
 
 /* ---------- Products: the cards are dealt in from the right ---------- */
 function productDeck(horizontal) {
@@ -268,18 +283,30 @@ window.addEventListener("resize", () => {
   reelTimer = setTimeout(() => customerReels(reelAxis), 250);
 });
 
-// pointing at a company outlines it in both lanes (the lanes pause while the pointer is over them)
+// pointing at a company turns it blue in both columns (the columns pause while the pointer is over them)
 let hotKey = null;
 function setHot(key) {
   if (key === hotKey) return;
   hotKey = key;
   reelsBox.querySelectorAll(".reel-list li").forEach((li) => li.classList.toggle("is-hot", li.dataset.c === key));
 }
+// the company's mark follows the pointer in a round badge
+const badge = reelsBox.querySelector(".reel-badge");
 reelsBox.addEventListener("pointerover", (e) => {
-  const li = e.target.closest(".reel-list li");
-  setHot(li ? li.dataset.c : null);
+  const li = e.target.closest(".reel-list .tag")?.closest("li");
+  const key = li ? li.dataset.c : null;
+  if (key && key !== hotKey) badge.replaceChildren(li.querySelector(".mark").cloneNode(true));
+  badge.classList.toggle("is-on", Boolean(key));
+  setHot(key);
 });
-reelsBox.addEventListener("pointerleave", () => setHot(null));
+reelsBox.addEventListener("pointermove", (e) => {
+  const box = reelsBox.getBoundingClientRect();
+  badge.style.transform = `translate(${e.clientX - box.left + 18}px, ${e.clientY - box.top - 78}px)`;
+});
+reelsBox.addEventListener("pointerleave", () => {
+  badge.classList.remove("is-on");
+  setHot(null);
+});
 
 // the pause button: moving content needs a way to stop it
 const reelsToggle = document.querySelector(".reels-toggle");
@@ -314,85 +341,10 @@ const frames = stations.map((st) => {
 // stages from the zinc bath on are drawn in silver
 const zincFrom = stations.findIndex((st) => st.classList.contains("station-zinc"));
 stations.forEach((st, i) => st.classList.toggle("is-zinc", i >= zincFrom));
-
-// the line monitor: a rolling stage number, the stage name, and a segment per stage that jumps to it
-const glow = document.querySelector(".run-glow");
-const stageNames = stations.map((st) => st.querySelector("h3").textContent.trim());
-const consoleReel = document.querySelector(".console-n-reel");
-const consoleName = document.querySelector(".console-name");
-consoleReel.replaceChildren(...stageNames.map((_, i) => Object.assign(document.createElement("span"), { textContent: i + 1 })));
-const segs = stageNames.map((name, i) => {
-  const li = document.createElement("li");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "console-seg";
-  b.classList.toggle("is-zinc", i >= zincFrom);
-  b.setAttribute("aria-label", `Stage ${i + 1}, ${name}`);
-  li.append(b);
-  document.querySelector(".console-steps").append(li);
-  return b;
-});
-let current = -1;
-function setCurrent(i) {
-  if (i === current) return;
-  const from = current;
-  current = i;
-  consoleReel.style.setProperty("--i", i);
-  segs.forEach((b, j) => {
-    b.classList.toggle("is-current", j === i);
-    if (j === i) b.setAttribute("aria-current", "step");
-    else b.removeAttribute("aria-current");
-  });
-  if (!consoleName.classList.contains("is-preview")) showName(i, from >= 0);
-}
-function showName(i, animate) {
-  consoleName.textContent = stageNames[i];
-  if (animate && !reduceMotion()) gsap.fromTo(consoleName, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.35, ease: "power2.out", overwrite: true });
-}
-const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// pointing at a segment previews its stage's name; leaving it shows the current stage again
-segs.forEach((b, i) => {
-  const preview = () => {
-    gsap.killTweensOf(consoleName);
-    gsap.set(consoleName, { clearProps: "transform,opacity" });
-    consoleName.classList.add("is-preview");
-    consoleName.textContent = stageNames[i];
-  };
-  const restore = () => {
-    consoleName.classList.remove("is-preview");
-    consoleName.textContent = stageNames[Math.max(current, 0)];
-  };
-  b.addEventListener("pointerenter", preview);
-  b.addEventListener("focus", preview);
-  b.addEventListener("pointerleave", restore);
-  b.addEventListener("blur", restore);
-  b.addEventListener("click", () => goToStage(i));
-});
-let lineTrigger = null; // the scroll range that drives the wire, when there is one
-let pageTrack = null; // the sideways tween that the page scroll drives, on desktop
-function goToStage(i) {
-  let y;
-  if (lineTrigger && runVertical) {
-    // stacked: the scroll position at which the wire reaches this stage
-    y = lineTrigger.start + Math.min(1, thresholds[i] + 0.004) * (lineTrigger.end - lineTrigger.start);
-  } else if (lineTrigger && pageTrack) {
-    // sideways: the line's start and end are times on the sideways tween, and the page scroll maps
-    // onto that tween evenly, so find when the wire reaches this stage and convert it to a scroll position
-    const time = lineTrigger.start + Math.min(1, thresholds[i] + 0.004) * (lineTrigger.end - lineTrigger.start);
-    const st = pageTrack.scrollTrigger;
-    y = st.start + (time / pageTrack.duration()) * (st.end - st.start);
-  } else {
-    // still page: bring the stage up under the header and the monitor
-    y = verticalTarget(stations[i]) - 64;
-  }
-  gsap.to(window, { scrollTo: { y, autoKill: true }, duration: reduceMotion() ? 0 : 1.1, ease: "power3.inOut" });
-}
-setCurrent(0);
 let thresholds = [];
 let runP = 0;
 let runLen = 0;
 let runVertical = false;
-let zincP = 0.5;
 const lit = stations.map(() => false);
 
 function measureLine(vertical) {
@@ -417,8 +369,7 @@ function measureLine(vertical) {
   // the wire turns silver as it leaves the zinc bath, halfway past stage 4
   const zinc = document.querySelector(".station-zinc");
   const zincAt = vertical ? zinc.offsetTop + zinc.offsetHeight / 2 : zinc.offsetLeft + zinc.offsetWidth / 2;
-  zincP = zincAt / len;
-  wireRun.style.setProperty("--zinc-at", `${(zincP * 100).toFixed(2)}%`);
+  wireRun.style.setProperty("--zinc-at", `${((zincAt / len) * 100).toFixed(2)}%`);
   setRun(runP);
 }
 
@@ -429,24 +380,15 @@ function setRun(p) {
   runP = p;
   wireRun.style.setProperty("--p", p.toFixed(4));
   const d = p * runLen;
-  const move = runVertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
-  tip.style.transform = move;
-  // the light travels with the tip and warms near the zinc bath
-  glow.style.transform = move;
-  glow.style.setProperty("--p", p.toFixed(3));
-  glow.style.setProperty("--heat", Math.max(0, 1 - Math.abs(p - zincP) / 0.1).toFixed(3));
+  tip.style.transform = runVertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
   // only touch a stage when its state changes
-  let last = -1;
   stations.forEach((st, i) => {
     const on = p >= thresholds[i] - 0.002;
-    if (on) last = i;
     if (on === lit[i]) return;
     lit[i] = on;
     st.classList.toggle("is-on", on);
     dots[i].classList.toggle("is-on", on);
-    segs[i].classList.toggle("is-on", on);
   });
-  setCurrent(Math.max(last, 0));
 }
 
 // each frame is drawn by the scroll itself: it starts as its photo comes in and closes while the photo is in full view
@@ -473,34 +415,17 @@ function processLine(horizontal) {
   const onRefresh = () => measureLine(vertical);
   ScrollTrigger.addEventListener("refresh", onRefresh);
   const proxy = { p: 0 };
-  const tween = gsap.to(proxy, {
+  gsap.to(proxy, {
     p: 1,
     ease: "none",
     onUpdate: () => setRun(proxy.p),
     scrollTrigger: horizontal
       // locked to the page (the sideways scroll is already smoothed; smoothing again made it trail)
       ? { trigger: ".process-run", containerAnimation: horizontal, start: "left 72%", end: "right 78%", scrub: true }
-      : { trigger: ".process-run", start: "top 55%", end: "bottom 55%", scrub: true },
+      : { trigger: ".process-run", start: "top 70%", end: "bottom 65%", scrub: true },
   });
-  lineTrigger = tween.scrollTrigger;
-  if (horizontal) {
-    // the heading and monitor stay put while the line runs under them: they move right exactly as far as the page moves left
-    const panel = document.querySelector(".panel-process");
-    gsap.fromTo(
-      ".process-side",
-      { x: 0 },
-      {
-        x: () => panel.offsetWidth - window.innerWidth,
-        ease: "none",
-        scrollTrigger: { trigger: panel, containerAnimation: horizontal, start: "left left", end: "right right", scrub: true, invalidateOnRefresh: true },
-      },
-    );
-  }
   drawFrames(horizontal);
-  return () => {
-    ScrollTrigger.removeEventListener("refresh", onRefresh);
-    lineTrigger = null;
-  };
+  return () => ScrollTrigger.removeEventListener("refresh", onRefresh);
 }
 
 /* ---------- Layouts ---------- */
@@ -530,7 +455,6 @@ document.fonts.ready.then(() => {
 
     // One horizontal pixel = one vertical pixel, so a panel's offset is its scroll target
     scrollTargetFor = (el) => horizontal.scrollTrigger.start + el.offsetLeft;
-    pageTrack = horizontal;
 
     panels.forEach((panel) => {
       ScrollTrigger.create({
@@ -572,7 +496,6 @@ document.fonts.ready.then(() => {
       undoReveals();
       undoLine();
       scrollTargetFor = verticalTarget;
-      pageTrack = null;
     };
   });
 
@@ -620,10 +543,6 @@ document.fonts.ready.then(() => {
     const onRefresh = () => measureLine(true);
     ScrollTrigger.addEventListener("refresh", onRefresh);
     setRun(1);
-    // the monitor follows the stage in the middle of the screen
-    stations.forEach((st, i) =>
-      ScrollTrigger.create({ trigger: st, start: "top 55%", end: "bottom 55%", onToggle: (self) => self.isActive && setCurrent(i) }),
-    );
     frames.forEach(({ trace }) => (trace.style.strokeDashoffset = "0"));
     customerReels(null);
     heroHeaderTrigger();
