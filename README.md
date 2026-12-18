@@ -24,7 +24,7 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - Products — the two cards are dealt in from the right as the section scrolls in, the tape card sweeping over the wire card before it settles (`productDeck` in `src/main.js`)
 - Process — a production line: a wire runs along the six stages as you scroll and each stage lights up as it arrives; the wire is raw steel until stage 4 (galvanising) and silver after it (`processLine` in `src/main.js`)
 - Customers — one column per product, from the client's lists (galvanised steel tape: 13 companies; galvanised wire and strip: 5). The columns run continuously, tape downwards and wire upwards; on phones they become rows running sideways; they pause on hover and stand still for reduced motion (`customerReels` in `src/main.js`)
-- Process frames — a border draws round each stage's image as you scroll through that stage, with a light running round the current one; silver from galvanising on
+- Process frames — a border draws round each stage's image as you scroll, locked to the scroll, and closes while the image is in full view; silver from galvanising on
 - Contact — the enquiry is one sentence the buyer completes (product, size, quantity, city). There is no form backend yet, so "Send enquiry" opens the buyer's email app with the enquiry addressed to alwar@khandelwalbusar.com
 - `tools/renders/` — renders the product and process images in 3D. With `npm run dev` running, open `/tools/renders/?scene=tape&w=1600&h=1200` (scenes: `tape`, `wire`, `steel`, `drawing`, `cleaning`, `galvanising`, `testing`, `dispatch`) and save the canvas
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names

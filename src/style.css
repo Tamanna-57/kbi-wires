@@ -663,13 +663,24 @@ h1 {
   margin-bottom: 22px;
 }
 .station-media {
+  position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 6px;
   background: #151c21;
 }
-/* the frame draws itself round each photo as the line reaches that stage;
-   a light runs round the stage you are on */
+/* until the line reaches a stage its photo sits under a dark veil; the veil fades (opacity only, cheap to animate) */
+.station-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(21, 28, 33, 0.6);
+  transition: opacity 0.8s var(--ease);
+}
+.station.is-on .station-media::after {
+  opacity: 0;
+}
+/* the frame draws itself round each photo as you scroll it into view, and closes while it is in view */
 .station-frame {
   position: absolute;
   top: -8px;
@@ -685,42 +696,19 @@ h1 {
 }
 .frame-trace {
   stroke: #66737c;
-  stroke-width: 1.5;
+  stroke-width: 1.75;
+  stroke-linecap: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
 }
 .station.is-zinc .frame-trace {
   stroke: #e3e9ec;
 }
-.frame-run {
-  stroke: #fff;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 0.06 0.94;
-  opacity: 0;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75));
-  transition: opacity 0.4s var(--ease);
-}
-.station.is-current .frame-run {
-  opacity: 1;
-  animation: frame-run 2.6s linear infinite;
-}
-@keyframes frame-run {
-  to {
-    stroke-dashoffset: -1;
-  }
-}
+
 .station-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(1) brightness(0.5);
-  scale: 1.08;
-  transition: filter 1s var(--ease), scale 1.4s var(--ease);
-}
-.station.is-on .station-media img {
-  filter: none;
-  scale: 1;
 }
 .station-n {
   font-size: clamp(2.25rem, 3.2vw, 3.25rem);
@@ -769,7 +757,8 @@ h1 {
 .wire-run-tip {
   position: absolute;
   top: 50%;
-  left: calc(var(--p) * 100%);
+  left: 0;
+  will-change: transform;
   width: 9px;
   height: 9px;
   margin: -4.5px 0 0 -4.5px;
@@ -826,11 +815,29 @@ h1 {
   border-bottom: 1px solid var(--graphite);
 }
 .reel-window {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+/* soft edges: two still gradient strips over the moving list (cheaper than masking it) */
+.reel-window::before,
+.reel-window::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14%;
+  z-index: 1;
+  pointer-events: none;
+}
+.reel-window::before {
+  top: 0;
+  background: linear-gradient(180deg, var(--zinc), rgba(238, 240, 238, 0));
+}
+.reel-window::after {
+  bottom: 0;
+  background: linear-gradient(0deg, var(--zinc), rgba(238, 240, 238, 0));
 }
 .reel-list {
   display: flex;
@@ -1228,7 +1235,7 @@ a.direct-item:hover .direct-value {
     clip-path: inset(0 0 calc((1 - var(--p)) * 100%) 0);
   }
   .wire-run-tip {
-    top: calc(var(--p) * 100%);
+    top: 0;
     left: 50%;
   }
   .station-dot {
@@ -1286,9 +1293,22 @@ a.direct-item:hover .direct-value {
     row-gap: 32px;
     height: auto;
   }
-  .reel-window {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
+  .reel-window::before,
+  .reel-window::after {
+    top: 0;
+    bottom: 0;
+    width: 12%;
+    height: auto;
+  }
+  .reel-window::before {
+    left: 0;
+    right: auto;
+    background: linear-gradient(90deg, var(--zinc), rgba(238, 240, 238, 0));
+  }
+  .reel-window::after {
+    left: auto;
+    right: 0;
+    background: linear-gradient(270deg, var(--zinc), rgba(238, 240, 238, 0));
   }
   .reel-list {
     flex-direction: row;
@@ -1324,9 +1344,9 @@ a.direct-item:hover .direct-value {
   .reels {
     height: auto;
   }
-  .reel-window {
-    -webkit-mask-image: none;
-    mask-image: none;
+  .reel-window::before,
+  .reel-window::after {
+    display: none;
   }
   .reel-list {
     flex-direction: column;
