@@ -621,6 +621,10 @@ h1 {
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
+.product-cta {
+  justify-self: start;
+  margin-top: 10px;
+}
 
 /* ---- Process: a production line the wire runs through ---- */
 .panel-process {
@@ -630,9 +634,42 @@ h1 {
   gap: clamp(48px, 6vw, 110px);
   background: var(--mill);
   color: var(--mill-text);
+  /* keep the side column's edges and the travelling light inside the panel (clip, so the phone monitor can still stick) */
+  overflow: clip;
+}
+/* the left column: heading and the line monitor. On desktop it stays put while the line runs under it,
+   so it carries the panel colour out to the screen edge and a soft edge on its right */
+.process-side {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 min(26vw, 340px);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(32px, 6vh, 56px);
+  background: var(--mill);
+}
+/* the panel colour out to the screen edge on the left, a soft edge on the right */
+.process-side::before,
+.process-side::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  pointer-events: none;
+}
+.process-side::before {
+  right: 100%;
+  width: calc(var(--pad-x) + 12px);
+  background: var(--mill);
+}
+.process-side::after {
+  left: 100%;
+  width: clamp(48px, 6vw, 110px);
+  background: linear-gradient(90deg, var(--mill) 15%, rgba(30, 39, 46, 0));
 }
 .panel-process .panel-head {
-  flex: 0 0 min(26vw, 340px);
   margin: 0;
 }
 .panel-process h2 {
@@ -641,9 +678,124 @@ h1 {
 .panel-process .panel-head p {
   color: rgba(217, 222, 225, 0.7);
 }
+.panel-process :focus-visible {
+  outline-color: #fff;
+}
+
+/* The line monitor: which stage the wire has reached, and a segment per stage to jump to it */
+.console {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(217, 222, 225, 0.14);
+}
+.console-now {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.console-step {
+  font-size: var(--t-small);
+  color: rgba(217, 222, 225, 0.6);
+}
+/* the stage number rolls, like a counter on the line */
+.console-n {
+  display: inline-block;
+  height: 1.55em;
+  overflow: hidden;
+  vertical-align: bottom;
+  color: #fff;
+  font-weight: 600;
+}
+.console-n-reel {
+  display: block;
+  transform: translateY(calc(var(--i, 0) * -1.55em));
+  transition: transform 0.45s var(--ease);
+}
+.console-n-reel span {
+  display: block;
+  height: 1.55em;
+}
+.console-name {
+  display: block;
+  min-height: 1.3em;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: #fff;
+  transition: color 0.2s var(--ease);
+}
+.console-name.is-preview {
+  color: rgba(217, 222, 225, 0.62);
+}
+.console-steps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.console-seg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+.console-seg::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: rgba(217, 222, 225, 0.16);
+  transition: background-color 0.3s var(--ease), box-shadow 0.3s var(--ease), transform 0.2s var(--ease);
+}
+/* raw steel before the zinc bath, silver after it, like the wire */
+.console-seg.is-on::before {
+  background: #6b7881;
+}
+.console-seg.is-on.is-zinc::before {
+  background: #e3e9ec;
+}
+.console-seg.is-current::before {
+  transform: scaleY(1.5);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+}
+.console-seg:hover::before {
+  background: rgba(255, 255, 255, 0.7);
+}
+
 .process-run {
   position: relative;
   padding-bottom: 64px;
+  /* room after the last stage, so the monitor stays put until the wire has reached it */
+  margin-right: max(0px, calc(22vw - var(--pad-x) + 40px));
+}
+/* a pool of light that travels with the wire, warming as it passes the zinc bath */
+.run-glow {
+  --heat: 0;
+  position: absolute;
+  top: 45%;
+  left: 0;
+  z-index: 0;
+  width: 680px;
+  height: 680px;
+  margin: -340px 0 0 -340px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  background:
+    radial-gradient(closest-side, rgb(255 160 84 / calc(var(--heat) * 0.13)), rgb(255 160 84 / 0) 70%),
+    radial-gradient(closest-side, rgb(214 226 235 / 0.075), rgb(214 226 235 / 0) 72%);
+  opacity: calc(var(--p, 0) * 30);
 }
 .stations {
   display: flex;
@@ -651,6 +803,8 @@ h1 {
   gap: clamp(28px, 3vw, 56px);
 }
 .station {
+  position: relative;
+  z-index: 1;
   width: clamp(210px, 18vw, 290px);
   display: flex;
   flex-direction: column;
@@ -677,8 +831,18 @@ h1 {
   background: rgba(21, 28, 33, 0.6);
   transition: opacity 0.8s var(--ease);
 }
-.station.is-on .station-media::after {
+.station.is-on .station-media::after,
+.station:hover .station-media::after {
   opacity: 0;
+}
+.station-media img {
+  transition: scale 0.6s var(--ease);
+}
+.station:hover .station-media img {
+  scale: 1.04;
+}
+.station:hover .station-n {
+  color: rgba(255, 255, 255, 0.85);
 }
 /* the frame draws itself round each photo as you scroll it into view, and closes while it is in view */
 .station-frame {
@@ -783,87 +947,108 @@ h1 {
   box-shadow: inset 0 0 0 1.5px #fff, 0 0 12px rgba(255, 255, 255, 0.4);
 }
 
-/* ---- Customers: one column per product, running in opposite directions ---- */
+/* ---- Customers: one lane per product, running in opposite directions ---- */
 .panel-customers {
   display: grid;
-  grid-template-columns: minmax(240px, 0.7fr) 2.3fr;
+  grid-template-columns: minmax(240px, 0.72fr) 2.3fr;
   column-gap: clamp(32px, 5vw, 96px);
   align-items: center;
 }
 .customers-side {
   display: flex;
   flex-direction: column;
-  gap: clamp(32px, 6vh, 64px);
+  align-items: flex-start;
+  gap: 32px;
 }
 .panel-customers .panel-head {
   margin: 0;
 }
-/* the key: what the wires between the columns mean */
-.ties-key {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  column-gap: 14px;
-  align-items: start;
-  max-width: 34ch;
-  padding-top: 20px;
-  border-top: 1px solid var(--hairline);
-  font-size: 0.9375rem;
-  color: var(--steel);
+/* pause and resume the lanes */
+.reels-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--graphite);
+  cursor: pointer;
+  transition: box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
 }
-.ties-key-mark {
-  width: 44px;
-  height: 20px;
-  margin-top: 2px;
-  overflow: visible;
+.reels-toggle:hover {
+  box-shadow: inset 0 0 0 1px var(--graphite);
 }
-.ties-key-mark path {
+.reels-toggle:active {
+  background: var(--zinc-2);
+}
+.reels-toggle-icon {
+  width: 16px;
+  height: 16px;
+}
+.reels-toggle-icon path {
   fill: none;
-  stroke: var(--graphite);
-  stroke-width: 1.5;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.ties-key-mark circle {
-  fill: var(--zinc);
-  stroke: var(--graphite);
-  stroke-width: 1.5;
+.reels-toggle .i-play,
+.reels-toggle[aria-pressed="true"] .i-pause {
+  display: none;
+}
+.reels-toggle[aria-pressed="true"] .i-play {
+  display: inline;
 }
 
-/* Two reels, one per product: tape runs down, wire and strip up; the gutter between them carries the wires */
+/* The lanes: a recessed steel-grey track each, ruler ticks down both edges that travel with the names */
 .reels {
-  position: relative;
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  column-gap: clamp(72px, 9vw, 150px);
-  height: min(72vh, 660px);
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(20px, 2.4vw, 40px);
+  height: min(74vh, 680px);
 }
 .reel {
+  --row: 84px; /* a row per company; a multiple of the 12px tick so the loop joins up */
+  --tick: rgba(94, 106, 114, 0.32);
+  --tick-major: rgba(94, 106, 114, 0.6);
   display: flex;
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  border-radius: 16px;
+  background: var(--zinc-2);
+  box-shadow: inset 0 0 0 1px rgba(199, 205, 209, 0.9);
+  overflow: hidden;
+}
+.reel-up {
+  --row: 96px;
 }
 .reel-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--graphite);
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hairline);
 }
 .reel-thumb {
   flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   object-fit: cover;
-  background: var(--zinc-2);
+  box-shadow: 0 0 0 1px rgba(199, 205, 209, 0.9);
 }
 .reel-title {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-}
-.reel-count {
-  font-size: var(--t-small);
-  color: var(--steel);
 }
 .reel-window {
   position: relative;
@@ -878,47 +1063,63 @@ h1 {
   position: absolute;
   left: 0;
   right: 0;
-  height: 16%;
+  height: 18%;
   z-index: 1;
   pointer-events: none;
 }
 .reel-window::before {
   top: 0;
-  background: linear-gradient(180deg, var(--zinc), rgba(238, 240, 238, 0));
+  background: linear-gradient(180deg, var(--zinc-2), rgba(227, 231, 230, 0));
 }
 .reel-window::after {
   bottom: 0;
-  background: linear-gradient(0deg, var(--zinc), rgba(238, 240, 238, 0));
+  background: linear-gradient(0deg, var(--zinc-2), rgba(227, 231, 230, 0));
 }
 .reel-list {
   display: flex;
   flex-direction: column;
   will-change: transform;
+  /* the ruler: a minor tick every 12px and a longer one level with each company, on both edges */
+  background:
+    linear-gradient(180deg, transparent calc(50% - 0.5px), var(--tick-major) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) left 14px top 0 / 16px var(--row) repeat-y,
+    linear-gradient(180deg, transparent calc(50% - 0.5px), var(--tick-major) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) right 14px top 0 / 16px var(--row) repeat-y,
+    linear-gradient(180deg, var(--tick) 0 1px, transparent 1px) left 14px top 0 / 7px 12px repeat-y,
+    linear-gradient(180deg, var(--tick) 0 1px, transparent 1px) right 14px top 0 / 7px 12px repeat-y;
 }
 .reel-list li {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
-  font-size: clamp(1.125rem, 1.55vw, 1.5rem);
+  justify-content: center;
+  height: var(--row);
+  padding: 0 44px;
+}
+/* each company on a white tag, centred in its lane */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 7px 18px 7px 7px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(199, 205, 209, 0.85),
+    0 1px 2px rgba(27, 33, 38, 0.05),
+    0 8px 16px -10px rgba(27, 33, 38, 0.18);
+  font-size: clamp(1rem, 1.2vw, 1.1875rem);
   font-weight: 500;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.2;
-  transition: color 0.3s var(--ease), opacity 0.3s var(--ease);
+  transition: box-shadow 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
 }
-.reel-up .reel-list li {
-  padding: 20px 0;
-}
-/* pointing at a name: that company lights up wherever it appears, the rest step back */
-.reels.has-hot .reel-list li {
-  opacity: 0.35;
-}
-.reels.has-hot .reel-list li.is-hot {
-  opacity: 1;
+/* pointing at a company outlines it in both lanes (the lanes pause while the pointer is over them) */
+.reel-list li.is-hot .tag {
   color: var(--tempered);
-}
-.reel-list li.is-hot .mark {
-  box-shadow: inset 0 0 0 1.5px var(--tempered);
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1.5px var(--tempered),
+    0 1px 2px rgba(45, 69, 168, 0.1),
+    0 10px 20px -10px rgba(45, 69, 168, 0.45);
 }
 .reels.is-running .reel-down .reel-list {
   animation: reel-down var(--dur, 40s) linear infinite;
@@ -928,7 +1129,8 @@ h1 {
 }
 .reels:hover .reel-list,
 .reels:focus-within .reel-list,
-.reels.is-idle .reel-list {
+.reels.is-idle .reel-list,
+.reels.is-paused .reel-list {
   animation-play-state: paused;
 }
 @keyframes reel-up {
@@ -947,55 +1149,27 @@ h1 {
   from { transform: translateX(-50%); }
   to { transform: translateX(0); }
 }
-/* the brand mark in front of each name: one tile size for every customer */
+/* the brand mark at the start of each tag: one tile size for every customer */
 .mark {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  transition: box-shadow 0.3s var(--ease);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--zinc);
 }
 img.mark {
   object-fit: contain;
-  padding: 6px;
+  padding: 5px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--zinc-2);
 }
 .mark-initial {
   display: grid;
   place-items: center;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--steel);
-}
-/* the wires: drawn each frame between the two copies of a company that takes both products */
-.ties {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  z-index: 2;
-}
-.tie path {
-  fill: none;
-  stroke: var(--graphite);
-  stroke-width: 1.25;
-}
-.tie circle {
-  fill: var(--zinc);
-  stroke: var(--graphite);
-  stroke-width: 1.25;
-}
-.tie.is-hot path,
-.tie.is-hot circle {
-  stroke: var(--tempered);
-  stroke-width: 2;
-}
-.tie.is-hot circle {
-  fill: var(--tempered);
 }
 
 /* ---- Quality (dark) ---- */
@@ -1047,13 +1221,25 @@ img.mark {
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-/* ---- Contact: the enquiry as one sentence, then the direct lines ---- */
+/* ---- Contact: the enquiry as one sentence beside the email it makes, then the direct lines ---- */
 .panel-contact {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: clamp(28px, 4.5vh, 52px);
   border-left: 0;
+}
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  column-gap: clamp(40px, 5vw, 96px);
+  align-items: center;
+}
+.contact-main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4vh, 40px);
+  min-width: 0;
 }
 .contact-title {
   font-size: var(--t-h2);
@@ -1074,7 +1260,7 @@ img.mark {
 /* the sentence: large type, the blanks filled in tempered blue */
 .enquiry-line {
   max-width: 30em;
-  font-size: clamp(1.5rem, 2.55vw, 2.6rem);
+  font-size: clamp(1.5rem, 2.3vw, 2.375rem);
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: -0.025em;
@@ -1154,8 +1340,7 @@ img.mark {
 .enquiry-you {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: clamp(20px, 3vw, 48px);
-  max-width: 980px;
+  column-gap: clamp(20px, 2.5vw, 40px);
 }
 .field {
   display: flex;
@@ -1165,6 +1350,10 @@ img.mark {
 .field label {
   font-size: var(--t-small);
   color: var(--steel);
+  transition: color 0.2s var(--ease);
+}
+.field:focus-within label {
+  color: var(--tempered);
 }
 .field input {
   font: inherit;
@@ -1199,6 +1388,145 @@ img.mark {
   color: var(--steel);
   max-width: 46ch;
 }
+/* The email it makes: a sheet that fills in as the sentence does */
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.slip-caption {
+  font-size: var(--t-small);
+  color: var(--steel);
+}
+.slip-card {
+  padding: 22px 24px 18px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(199, 205, 209, 0.8),
+    0 2px 4px rgba(27, 33, 38, 0.04),
+    0 24px 48px -24px rgba(27, 33, 38, 0.22);
+}
+.slip dl > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.slip dt {
+  font-size: 0.8125rem;
+  color: var(--steel);
+}
+.slip dd {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  transition: background-color 0.6s var(--ease);
+}
+.slip-head {
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--zinc-2);
+}
+.slip-head dd {
+  font-weight: 400;
+  color: var(--steel);
+}
+.slip-head div:last-child dd {
+  color: var(--graphite);
+  font-weight: 500;
+}
+.slip-gap {
+  margin-top: 10px;
+}
+/* a blank waiting to be filled, like the blanks in the sentence */
+.slip dd:empty::before {
+  content: "";
+  display: inline-block;
+  width: 4.5em;
+  height: 1px;
+  vertical-align: 0.3em;
+  background: var(--hairline);
+}
+/* a value that just changed glints, then settles */
+.slip dd.is-new {
+  background: rgba(45, 69, 168, 0.1);
+  transition-duration: 0s;
+}
+.slip-ready {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--zinc-2);
+  font-size: var(--t-small);
+  color: var(--steel);
+}
+.slip-ready svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.25px var(--hairline);
+  transition: background-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.slip-ready path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset 0.4s var(--ease) 0.1s;
+}
+.slip.is-ready .slip-ready {
+  color: var(--tempered);
+  font-weight: 500;
+}
+.slip.is-ready .slip-ready svg {
+  background: var(--tempered);
+  box-shadow: none;
+}
+.slip.is-ready .slip-ready path {
+  stroke-dashoffset: 0;
+}
+/* shorter laptop screens: a tighter sheet so the panel fits */
+@media (max-height: 820px) and (min-width: 961px) {
+  .slip {
+    gap: 8px;
+  }
+  .slip-card {
+    padding: 14px 20px 12px;
+  }
+  .slip dl > div {
+    padding: 2px 0;
+  }
+  .slip-head {
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+  }
+  .slip-gap {
+    margin-top: 6px;
+  }
+  .slip-ready {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .panel-contact {
+    gap: 24px;
+  }
+  .contact-main {
+    gap: 22px;
+  }
+}
+
 /* direct lines: call, email, the plant */
 .direct {
   display: grid;
@@ -1212,11 +1540,16 @@ img.mark {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  text-decoration: none;
 }
 .direct-label {
   font-size: var(--t-small);
   color: var(--steel);
+}
+.direct-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 .direct-value {
   font-size: clamp(1.125rem, 1.6vw, 1.5rem);
@@ -1224,13 +1557,48 @@ img.mark {
   letter-spacing: -0.02em;
   line-height: 1.3;
 }
-a.direct-item .direct-value {
+a.direct-value {
+  text-decoration: none;
   box-shadow: inset 0 -1px 0 var(--hairline);
   transition: box-shadow 0.25s var(--ease), color 0.25s var(--ease);
 }
-a.direct-item:hover .direct-value {
+a.direct-value:hover {
   color: var(--tempered);
   box-shadow: inset 0 -1px 0 var(--tempered);
+}
+/* copy the number or address, for when there is no email app or the call is from another phone */
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--steel);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.copy:hover {
+  color: var(--graphite);
+  box-shadow: inset 0 0 0 1px var(--steel);
+}
+.copy svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.copy.is-done {
+  color: var(--tempered);
+  box-shadow: inset 0 0 0 1px var(--tempered);
 }
 .direct-address {
   font-size: 1.0625rem;
@@ -1286,6 +1654,38 @@ a.direct-item:hover .direct-value {
     flex: none;
     margin-bottom: 32px;
   }
+  /* the side column dissolves; the monitor sticks under the header while the stages scroll past */
+  .process-side {
+    display: contents;
+  }
+  .console {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 4;
+    margin: 0 calc(var(--pad-x) * -1) 32px;
+    padding: 10px var(--pad-x) 4px;
+    gap: 2px;
+    border-top: 0;
+    border-bottom: 1px solid rgba(217, 222, 225, 0.1);
+    background: rgba(30, 39, 46, 0.94);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .console-now {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .console-name {
+    font-size: 1.0625rem;
+  }
+  .console-seg {
+    height: 36px;
+  }
+  .run-glow {
+    top: 0;
+    left: 50%;
+  }
   .products {
     flex-direction: column;
     gap: 44px;
@@ -1300,14 +1700,17 @@ a.direct-item:hover .direct-value {
   }
   .process-run {
     padding: 0 0 0 28px;
+    margin-right: 0;
   }
   .stations {
     flex-direction: column;
+    align-items: stretch;
     gap: 40px;
   }
   .station,
   .station:nth-child(even) {
     width: auto;
+    max-width: 960px;
     margin-top: 0;
   }
   .station-media {
@@ -1378,28 +1781,22 @@ a.direct-item:hover .direct-value {
   .figure {
     padding-bottom: 24px;
   }
-  /* phones: the two reels become rows that run sideways, in opposite directions;
-     the wire and strip heading moves below its row, leaving the space between the rows to the wires */
+  /* phones: the two lanes become rows that run sideways, in opposite directions */
   .reels {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 56px;
+    row-gap: 20px;
     height: auto;
   }
-  .reel-up .reel-head {
-    order: 2;
-    padding: 16px 0 0;
-    border-bottom: 0;
-    border-top: 1px solid var(--graphite);
+  .customers-side {
+    gap: 24px;
   }
   .reel-head {
-    padding-bottom: 14px;
+    justify-content: flex-start;
+    padding: 12px 16px;
   }
   .reel-thumb {
-    width: 44px;
-    height: 44px;
-  }
-  .customers-side {
-    gap: 28px;
+    width: 36px;
+    height: 36px;
   }
   .reel-window::before,
   .reel-window::after {
@@ -1411,30 +1808,25 @@ a.direct-item:hover .direct-value {
   .reel-window::before {
     left: 0;
     right: auto;
-    background: linear-gradient(90deg, var(--zinc), rgba(238, 240, 238, 0));
+    background: linear-gradient(90deg, var(--zinc-2), rgba(227, 231, 230, 0));
   }
   .reel-window::after {
     left: auto;
     right: 0;
-    background: linear-gradient(270deg, var(--zinc), rgba(238, 240, 238, 0));
+    background: linear-gradient(270deg, var(--zinc-2), rgba(227, 231, 230, 0));
   }
   .reel-list {
     flex-direction: row;
     width: max-content;
+    background: none;
   }
-  .reel-list li,
-  .reel-up .reel-list li {
-    padding: 16px 32px 16px 0;
+  .reel-list li {
+    height: auto;
+    padding: 16px 6px;
+  }
+  .tag {
     white-space: nowrap;
-    font-size: 1.0625rem;
-  }
-  .mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-  }
-  img.mark {
-    padding: 5px;
+    font-size: 1rem;
   }
   .reels.is-running .reel-down .reel-list {
     animation-name: reel-right;
@@ -1444,6 +1836,12 @@ a.direct-item:hover .direct-value {
   }
   .quality-media {
     aspect-ratio: 4 / 3;
+  }
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .slip {
+    display: none;
   }
   .enquiry-you,
   .direct {
@@ -1456,14 +1854,12 @@ a.direct-item:hover .direct-value {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* still lanes: every company listed, no ruler, no pause button */
   .reels {
     height: auto;
   }
-  .reel-up .reel-head {
-    order: 0;
-    padding: 0 0 16px;
-    border-top: 0;
-    border-bottom: 1px solid var(--graphite);
+  .reels-toggle {
+    display: none;
   }
   .reel-window::before,
   .reel-window::after {
@@ -1472,9 +1868,18 @@ a.direct-item:hover .direct-value {
   .reel-list {
     flex-direction: column;
     width: auto;
+    padding: 8px 0;
+    background: none;
   }
   .reel-list li {
+    height: auto;
+    padding: 6px 16px;
+  }
+  .tag {
     white-space: normal;
+  }
+  .run-glow {
+    display: none;
   }
 }
 
