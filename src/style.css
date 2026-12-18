@@ -542,6 +542,35 @@ h1 {
   align-items: baseline;
   gap: 8px;
 }
+/* digit reels: each column is as wide as its digit; the window reaches a little past it (padding offset by
+   negative margins, so nothing moves) and fades at the top and bottom, so rolling digits slide in and out softly */
+.odo-reels {
+  display: inline-flex;
+}
+.odo-d {
+  position: relative;
+  display: inline-block;
+  padding: 0.1em 0.2em 0.08em;
+  margin: -0.1em -0.2em -0.08em;
+  -webkit-mask-image: linear-gradient(transparent, #000 0.13em, #000 calc(100% - 0.1em), transparent);
+  mask-image: linear-gradient(transparent, #000 0.13em, #000 calc(100% - 0.1em), transparent);
+}
+.odo-sizer {
+  visibility: hidden;
+}
+.odo-strip {
+  position: absolute;
+  top: 0.1em;
+  left: 50%;
+  translate: -50% 0;
+  line-height: 1;
+  text-align: center;
+  white-space: pre;
+  will-change: transform;
+}
+.odo-strip::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+}
 .figure small {
   font-size: 1rem;
   letter-spacing: 0;
@@ -634,42 +663,9 @@ h1 {
   gap: clamp(48px, 6vw, 110px);
   background: var(--mill);
   color: var(--mill-text);
-  /* keep the side column's edges and the travelling light inside the panel (clip, so the phone monitor can still stick) */
-  overflow: clip;
-}
-/* the left column: heading and the line monitor. On desktop it stays put while the line runs under it,
-   so it carries the panel colour out to the screen edge and a soft edge on its right */
-.process-side {
-  position: relative;
-  z-index: 3;
-  flex: 0 0 min(26vw, 340px);
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(32px, 6vh, 56px);
-  background: var(--mill);
-}
-/* the panel colour out to the screen edge on the left, a soft edge on the right */
-.process-side::before,
-.process-side::after {
-  content: "";
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  pointer-events: none;
-}
-.process-side::before {
-  right: 100%;
-  width: calc(var(--pad-x) + 12px);
-  background: var(--mill);
-}
-.process-side::after {
-  left: 100%;
-  width: clamp(48px, 6vw, 110px);
-  background: linear-gradient(90deg, var(--mill) 15%, rgba(30, 39, 46, 0));
 }
 .panel-process .panel-head {
+  flex: 0 0 min(26vw, 340px);
   margin: 0;
 }
 .panel-process h2 {
@@ -678,124 +674,9 @@ h1 {
 .panel-process .panel-head p {
   color: rgba(217, 222, 225, 0.7);
 }
-.panel-process :focus-visible {
-  outline-color: #fff;
-}
-
-/* The line monitor: which stage the wire has reached, and a segment per stage to jump to it */
-.console {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-top: 22px;
-  border-top: 1px solid rgba(217, 222, 225, 0.14);
-}
-.console-now {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.console-step {
-  font-size: var(--t-small);
-  color: rgba(217, 222, 225, 0.6);
-}
-/* the stage number rolls, like a counter on the line */
-.console-n {
-  display: inline-block;
-  height: 1.55em;
-  overflow: hidden;
-  vertical-align: bottom;
-  color: #fff;
-  font-weight: 600;
-}
-.console-n-reel {
-  display: block;
-  transform: translateY(calc(var(--i, 0) * -1.55em));
-  transition: transform 0.45s var(--ease);
-}
-.console-n-reel span {
-  display: block;
-  height: 1.55em;
-}
-.console-name {
-  display: block;
-  min-height: 1.3em;
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  color: #fff;
-  transition: color 0.2s var(--ease);
-}
-.console-name.is-preview {
-  color: rgba(217, 222, 225, 0.62);
-}
-.console-steps {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-}
-.console-seg {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  cursor: pointer;
-}
-.console-seg::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 2px;
-  background: rgba(217, 222, 225, 0.16);
-  transition: background-color 0.3s var(--ease), box-shadow 0.3s var(--ease), transform 0.2s var(--ease);
-}
-/* raw steel before the zinc bath, silver after it, like the wire */
-.console-seg.is-on::before {
-  background: #6b7881;
-}
-.console-seg.is-on.is-zinc::before {
-  background: #e3e9ec;
-}
-.console-seg.is-current::before {
-  transform: scaleY(1.5);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
-}
-.console-seg:hover::before {
-  background: rgba(255, 255, 255, 0.7);
-}
-
 .process-run {
   position: relative;
   padding-bottom: 64px;
-  /* room after the last stage, so the monitor stays put until the wire has reached it */
-  margin-right: max(0px, calc(22vw - var(--pad-x) + 40px));
-}
-/* a pool of light that travels with the wire, warming as it passes the zinc bath */
-.run-glow {
-  --heat: 0;
-  position: absolute;
-  top: 45%;
-  left: 0;
-  z-index: 0;
-  width: 680px;
-  height: 680px;
-  margin: -340px 0 0 -340px;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform;
-  background:
-    radial-gradient(closest-side, rgb(255 160 84 / calc(var(--heat) * 0.13)), rgb(255 160 84 / 0) 70%),
-    radial-gradient(closest-side, rgb(214 226 235 / 0.075), rgb(214 226 235 / 0) 72%);
-  opacity: calc(var(--p, 0) * 30);
 }
 .stations {
   display: flex;
@@ -803,8 +684,6 @@ h1 {
   gap: clamp(28px, 3vw, 56px);
 }
 .station {
-  position: relative;
-  z-index: 1;
   width: clamp(210px, 18vw, 290px);
   display: flex;
   flex-direction: column;
@@ -831,18 +710,8 @@ h1 {
   background: rgba(21, 28, 33, 0.6);
   transition: opacity 0.8s var(--ease);
 }
-.station.is-on .station-media::after,
-.station:hover .station-media::after {
+.station.is-on .station-media::after {
   opacity: 0;
-}
-.station-media img {
-  transition: scale 0.6s var(--ease);
-}
-.station:hover .station-media img {
-  scale: 1.04;
-}
-.station:hover .station-n {
-  color: rgba(255, 255, 255, 0.85);
 }
 /* the frame draws itself round each photo as you scroll it into view, and closes while it is in view */
 .station-frame {
@@ -947,7 +816,7 @@ h1 {
   box-shadow: inset 0 0 0 1.5px #fff, 0 0 12px rgba(255, 255, 255, 0.4);
 }
 
-/* ---- Customers: one lane per product, running in opposite directions ---- */
+/* ---- Customers: one column of names per product, running in opposite directions ---- */
 .panel-customers {
   display: grid;
   grid-template-columns: minmax(240px, 0.72fr) 2.3fr;
@@ -963,7 +832,7 @@ h1 {
 .panel-customers .panel-head {
   margin: 0;
 }
-/* pause and resume the lanes */
+/* pause and resume the columns */
 .reels-toggle {
   display: inline-flex;
   align-items: center;
@@ -1006,120 +875,127 @@ h1 {
   display: inline;
 }
 
-/* The lanes: a recessed steel-grey track each, ruler ticks down both edges that travel with the names */
+/* Two open columns of names in large type: no boxes, the names themselves fill the space */
 .reels {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: clamp(20px, 2.4vw, 40px);
-  height: min(74vh, 680px);
+  column-gap: clamp(24px, 3vw, 56px);
+  height: min(78vh, 720px);
 }
 .reel {
-  --row: 84px; /* a row per company; a multiple of the 12px tick so the loop joins up */
-  --tick: rgba(94, 106, 114, 0.32);
-  --tick-major: rgba(94, 106, 114, 0.6);
   display: flex;
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  border-radius: 16px;
-  background: var(--zinc-2);
-  box-shadow: inset 0 0 0 1px rgba(199, 205, 209, 0.9);
-  overflow: hidden;
 }
-.reel-up {
-  --row: 96px;
-}
+/* the product heading each column: its photo and name, and an arrow for the way its customers travel */
 .reel-head {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 12px;
 }
 .reel-thumb {
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(199, 205, 209, 0.9);
+  box-shadow: 0 0 0 1px var(--hairline), 0 0 0 4px var(--zinc), 0 0 0 5px var(--hairline);
 }
 .reel-title {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+.reel-dir {
+  width: 14px;
+  height: 14px;
+  color: var(--steel);
+}
+.reel-dir path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the names fade out towards the top and bottom of each column */
 .reel-window {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-/* soft edges: two still gradient strips over the moving list (cheaper than masking it) */
-.reel-window::before,
-.reel-window::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 18%;
-  z-index: 1;
-  pointer-events: none;
-}
-.reel-window::before {
-  top: 0;
-  background: linear-gradient(180deg, var(--zinc-2), rgba(227, 231, 230, 0));
-}
-.reel-window::after {
-  bottom: 0;
-  background: linear-gradient(0deg, var(--zinc-2), rgba(227, 231, 230, 0));
+  -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
+  mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
 }
 .reel-list {
   display: flex;
   flex-direction: column;
   will-change: transform;
-  /* the ruler: a minor tick every 12px and a longer one level with each company, on both edges */
-  background:
-    linear-gradient(180deg, transparent calc(50% - 0.5px), var(--tick-major) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) left 14px top 0 / 16px var(--row) repeat-y,
-    linear-gradient(180deg, transparent calc(50% - 0.5px), var(--tick-major) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) right 14px top 0 / 16px var(--row) repeat-y,
-    linear-gradient(180deg, var(--tick) 0 1px, transparent 1px) left 14px top 0 / 7px 12px repeat-y,
-    linear-gradient(180deg, var(--tick) 0 1px, transparent 1px) right 14px top 0 / 7px 12px repeat-y;
 }
 .reel-list li {
   display: flex;
-  align-items: center;
   justify-content: center;
-  height: var(--row);
-  padding: 0 44px;
-}
-/* each company on a white tag, centred in its lane */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  padding: 7px 18px 7px 7px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 0 0 1px rgba(199, 205, 209, 0.85),
-    0 1px 2px rgba(27, 33, 38, 0.05),
-    0 8px 16px -10px rgba(27, 33, 38, 0.18);
-  font-size: clamp(1rem, 1.2vw, 1.1875rem);
+  padding: 0.3em 0;
+  font-size: clamp(1.375rem, 2.15vw, 2.375rem);
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  transition: box-shadow 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-align: center;
 }
-/* pointing at a company outlines it in both lanes (the lanes pause while the pointer is over them) */
+/* five names to the tape's thirteen: spaced wider so the loop doesn't show them twice over */
+.reel-up .reel-list li {
+  padding: 0.72em 0;
+}
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  cursor: default;
+  transition: color 0.25s var(--ease);
+}
+/* the marks ride along in the markup; the badge below shows them */
+.reel-list .mark {
+  display: none;
+}
+/* pointing at a company turns it blue, in both columns when it takes both products; nothing else changes */
 .reel-list li.is-hot .tag {
   color: var(--tempered);
-  transform: translateY(-1px);
-  box-shadow:
-    0 0 0 1.5px var(--tempered),
-    0 1px 2px rgba(45, 69, 168, 0.1),
-    0 10px 20px -10px rgba(45, 69, 168, 0.45);
+}
+/* the company's mark, in a round badge that follows the pointer */
+.reel-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--hairline), 0 14px 28px -14px rgba(27, 33, 38, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 0.2s var(--ease), scale 0.25s var(--ease);
+}
+.reel-badge.is-on {
+  opacity: 1;
+  scale: 1;
+}
+.reel-badge img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.reel-badge .mark-initial {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--steel);
 }
 .reels.is-running .reel-down .reel-list {
   animation: reel-down var(--dur, 40s) linear infinite;
@@ -1148,28 +1024,6 @@ h1 {
 @keyframes reel-right {
   from { transform: translateX(-50%); }
   to { transform: translateX(0); }
-}
-/* the brand mark at the start of each tag: one tile size for every customer */
-.mark {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--zinc);
-}
-img.mark {
-  object-fit: contain;
-  padding: 5px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--zinc-2);
-}
-.mark-initial {
-  display: grid;
-  place-items: center;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--steel);
 }
 
 /* ---- Quality (dark) ---- */
@@ -1654,38 +1508,6 @@ a.direct-value:hover {
     flex: none;
     margin-bottom: 32px;
   }
-  /* the side column dissolves; the monitor sticks under the header while the stages scroll past */
-  .process-side {
-    display: contents;
-  }
-  .console {
-    position: sticky;
-    top: var(--header-h);
-    z-index: 4;
-    margin: 0 calc(var(--pad-x) * -1) 32px;
-    padding: 10px var(--pad-x) 4px;
-    gap: 2px;
-    border-top: 0;
-    border-bottom: 1px solid rgba(217, 222, 225, 0.1);
-    background: rgba(30, 39, 46, 0.94);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-  .console-now {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 12px;
-  }
-  .console-name {
-    font-size: 1.0625rem;
-  }
-  .console-seg {
-    height: 36px;
-  }
-  .run-glow {
-    top: 0;
-    left: 50%;
-  }
   .products {
     flex-direction: column;
     gap: 44px;
@@ -1700,7 +1522,6 @@ a.direct-value:hover {
   }
   .process-run {
     padding: 0 0 0 28px;
-    margin-right: 0;
   }
   .stations {
     flex-direction: column;
@@ -1781,10 +1602,10 @@ a.direct-value:hover {
   .figure {
     padding-bottom: 24px;
   }
-  /* phones: the two lanes become rows that run sideways, in opposite directions */
+  /* phones: the two columns become rows that run sideways, in opposite directions */
   .reels {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 20px;
+    row-gap: 28px;
     height: auto;
   }
   .customers-side {
@@ -1792,41 +1613,39 @@ a.direct-value:hover {
   }
   .reel-head {
     justify-content: flex-start;
-    padding: 12px 16px;
+    gap: 10px;
+    padding-bottom: 10px;
   }
   .reel-thumb {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
-  .reel-window::before,
-  .reel-window::after {
-    top: 0;
-    bottom: 0;
-    width: 12%;
-    height: auto;
+  .reel-dir {
+    rotate: -90deg;
   }
-  .reel-window::before {
-    left: 0;
-    right: auto;
-    background: linear-gradient(90deg, var(--zinc-2), rgba(227, 231, 230, 0));
-  }
-  .reel-window::after {
-    left: auto;
-    right: 0;
-    background: linear-gradient(270deg, var(--zinc-2), rgba(227, 231, 230, 0));
+  .reel-window {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
   }
   .reel-list {
     flex-direction: row;
     width: max-content;
-    background: none;
   }
-  .reel-list li {
-    height: auto;
-    padding: 16px 6px;
-  }
-  .tag {
+  .reel-list li,
+  .reel-up .reel-list li {
+    align-items: center;
+    gap: 0.5em;
+    padding: 4px 0.25em;
+    font-size: 1.625rem;
     white-space: nowrap;
-    font-size: 1rem;
+  }
+  /* a small dot after each name keeps the row readable */
+  .reel-list li::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--hairline);
   }
   .reels.is-running .reel-down .reel-list {
     animation-name: reel-right;
@@ -1854,32 +1673,27 @@ a.direct-value:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* still lanes: every company listed, no ruler, no pause button */
+  /* still columns: every company listed once, no pause button */
   .reels {
     height: auto;
   }
-  .reels-toggle {
+  .reels-toggle,
+  .reel-dir,
+  .reel-list li::after {
     display: none;
   }
-  .reel-window::before,
-  .reel-window::after {
-    display: none;
+  .reel-window {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .reel-list {
     flex-direction: column;
     width: auto;
-    padding: 8px 0;
-    background: none;
   }
-  .reel-list li {
-    height: auto;
-    padding: 6px 16px;
-  }
-  .tag {
+  .reel-list li,
+  .reel-up .reel-list li {
+    padding: 0.2em 0;
     white-space: normal;
-  }
-  .run-glow {
-    display: none;
   }
 }
 
