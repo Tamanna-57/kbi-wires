@@ -22,6 +22,9 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - `src/intro.js` — opening sequence in 3D (three.js, loaded only when it plays): a galvanised wire runs in from the left onto a spinning reel and builds a real coil, about 265 turns laid in 10 layers as the traverse runs back and forth; the free end then runs off to the right and pulls the hero in. If WebGL is unavailable it goes straight to the page. Any scroll, key or tap fast-forwards it; it is skipped for reduced motion and when the page opens on a section link (`/#contact`)
 - Products — the two cards are dealt in from the right as the section scrolls in, the tape card sweeping over the wire card before it settles (`productDeck` in `src/main.js`)
 - Process — a production line: a wire runs along the six stages as you scroll and each stage lights up as it arrives; the wire is raw steel until stage 4 (galvanising) and silver after it (`processLine` in `src/main.js`)
+- Customers — one column per product, from the client's lists (galvanised steel tape: 13 companies; galvanised wire and strip: 5). The columns run continuously, tape downwards and wire upwards; on phones they become rows running sideways; they pause on hover and stand still for reduced motion (`customerReels` in `src/main.js`)
+- Process frames — a border draws round each stage's image as you scroll through that stage, with a light running round the current one; silver from galvanising on
+- Contact — the enquiry is one sentence the buyer completes (product, size, quantity, city). There is no form backend yet, so "Send enquiry" opens the buyer's email app with the enquiry addressed to alwar@khandelwalbusar.com
 - `tools/renders/` — renders the product and process images in 3D. With `npm run dev` running, open `/tools/renders/?scene=tape&w=1600&h=1200` (scenes: `tape`, `wire`, `steel`, `drawing`, `cleaning`, `galvanising`, `testing`, `dispatch`) and save the canvas
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names
 
@@ -63,5 +66,5 @@ No public source gives the Alwar plant's capacity, so the site does not show one
 - Plant capacity, size ranges and zinc coating weights, to add to the company figures and product cards
 - Process stages used at the Alwar plant
 - Images: the tape photo is KBI's own, from khandelwalbusar.com, but only 250×250 px; replace it with a sharper photo. The wire photo (Global Steel Wire) and the hero and quality photos (Tecnofil) come from competitor reference sites and must be replaced with your own photography before the site goes public. The process images are 3D renders made for this site (`tools/renders`), so they can stay until you have photographs; the renderer can also make product images (`tape`, `wire` scenes)
-- Enquiry form: front-end only; needs a backend or form service to send email
+- Enquiry form: opens the visitor's email app (mailto); connect a form service if you want enquiries to arrive without it
 - Remove the `noindex` tag in `index.html` when the site is ready to be found in search

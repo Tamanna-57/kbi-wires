@@ -119,7 +119,7 @@ function reveals(base) {
   });
 
   gsap.utils
-    .toArray(".panel-head p, .panel-head .text-link, .about-body, .quality-copy > p, .contact-copy > p")
+    .toArray(".panel-head p, .panel-head .text-link, .about-body, .quality-copy > p")
     .forEach((el) => {
       gsap.from(el, { y: 18, opacity: 0, duration: 0.9, ease: "power2.out", scrollTrigger: at(el, { start: horizontal ? "left 85%" : "top 90%" }) });
     });
@@ -141,17 +141,10 @@ function reveals(base) {
     });
   }
 
-  // Customers: names arrive row by row, the rules draw under them
-  const customers = document.querySelector(".customers");
-  if (customers) {
-    gsap.from(".customers li", {
-      y: 20,
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.04,
-      ease: "power2.out",
-      scrollTrigger: at(customers),
-    });
+  // Customers: the two reels rise into place
+  const reelsEl = document.querySelector(".reels");
+  if (reelsEl) {
+    gsap.from(".reel", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: "power3.out", scrollTrigger: at(reelsEl) });
   }
 
   // Quality: image unveils left to right, checks draw in
@@ -162,10 +155,10 @@ function reveals(base) {
       .from(".checks li", { x: 24, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power2.out" }, "-=0.6");
   }
 
-  // Contact: details and form settle in
+  // Contact: the sentence, your details and the direct lines settle in
   const contact = document.querySelector(".panel-contact");
   if (contact) {
-    gsap.from(".contact-list > div, .form", {
+    gsap.from(".enquiry-line, .enquiry-you, .enquiry-foot, .direct-item", {
       y: 22,
       opacity: 0,
       duration: 0.9,
@@ -207,6 +200,56 @@ function productDeck(horizontal) {
   }
 }
 
+/* ---------- Customers: two reels that run continuously, in opposite directions ---------- */
+const reelsBox = document.querySelector(".reels");
+const reels = gsap.utils.toArray(".reel").map((reel) => {
+  const list = reel.querySelector(".reel-list");
+  return { reel, list, win: reel.querySelector(".reel-window"), originals: [...list.children] };
+});
+
+// axis "y" (desktop columns), "x" (phone rows) or null (reduced motion: plain lists)
+let reelAxis = null;
+function customerReels(axis) {
+  reelAxis = axis;
+  reels.forEach(({ list, win, originals }) => {
+    list.replaceChildren(...originals);
+    list.style.removeProperty("--dur");
+    if (!axis) return;
+    const size = () => (axis === "y" ? list.scrollHeight : list.scrollWidth);
+    const room = axis === "y" ? win.clientHeight : win.clientWidth;
+    // one loop: the list repeated until it overfills the window...
+    for (let guard = 0; size() < room && guard < 12; guard++) {
+      originals.forEach((li) => {
+        const c = li.cloneNode(true);
+        c.setAttribute("aria-hidden", "true");
+        list.appendChild(c);
+      });
+    }
+    const loop = size();
+    // ...then the loop twice over, so moving it by half its length joins up seamlessly
+    [...list.children].forEach((li) => {
+      const c = li.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      list.appendChild(c);
+    });
+    const speed = axis === "y" ? 26 : 40; // pixels a second
+    list.style.setProperty("--dur", `${(loop / speed).toFixed(1)}s`);
+  });
+  reelsBox.classList.toggle("is-running", Boolean(axis));
+}
+
+// refill the loops when the window changes size
+let reelTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(reelTimer);
+  reelTimer = setTimeout(() => customerReels(reelAxis), 250);
+});
+
+// rest when the section is off screen
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => reelsBox.classList.toggle("is-idle", !entry.isIntersecting)).observe(reelsBox);
+}
+
 /* ---------- Process: the wire runs down the line; each stage lights up as it arrives ---------- */
 const run = document.querySelector(".process-run");
 const wireRun = document.querySelector(".wire-run");
@@ -218,6 +261,13 @@ const dots = stations.map(() => {
   run.appendChild(d);
   return d;
 });
+const frames = stations.map((st) => {
+  const svg = st.querySelector(".station-frame");
+  return { svg, paths: [...svg.querySelectorAll("path")], trace: svg.querySelector(".frame-trace") };
+});
+// stages from the zinc bath on are drawn in silver
+const zincFrom = stations.findIndex((st) => st.classList.contains("station-zinc"));
+stations.forEach((st, i) => st.classList.toggle("is-zinc", i >= zincFrom));
 let thresholds = [];
 let runP = 0;
 
@@ -228,6 +278,15 @@ function measureLine(vertical) {
     dots[i].style.left = vertical ? "" : `${at}px`;
     dots[i].style.top = vertical ? `${at}px` : "";
     return at / len;
+  });
+  // each photo's frame: a rounded outline that starts at the bottom left, where the line comes in
+  frames.forEach(({ svg, paths }) => {
+    const w = svg.clientWidth;
+    const h = svg.clientHeight;
+    const r = 12;
+    const [L, T, R, B] = [1, 1, w - 1, h - 1];
+    const d = `M${L} ${B - r}V${T + r}A${r} ${r} 0 0 1 ${L + r} ${T}H${R - r}A${r} ${r} 0 0 1 ${R} ${T + r}V${B - r}A${r} ${r} 0 0 1 ${R - r} ${B}H${L + r}A${r} ${r} 0 0 1 ${L} ${B - r}Z`;
+    paths.forEach((p) => p.setAttribute("d", d));
   });
   // the wire turns silver as it leaves the zinc bath, halfway past stage 4
   const zinc = document.querySelector(".station-zinc");
@@ -243,6 +302,12 @@ function setRun(p) {
     const on = p >= thresholds[i] - 0.002;
     st.classList.toggle("is-on", on);
     dots[i].classList.toggle("is-on", on);
+    // the frame goes round as the line travels from this stage to the next
+    const from = thresholds[i];
+    const to = i + 1 < thresholds.length ? thresholds[i + 1] : 1;
+    const f = gsap.utils.clamp(0, 1, (p - from) / Math.max(to - from, 0.001));
+    frames[i].trace.style.strokeDashoffset = (1 - f).toFixed(4);
+    st.classList.toggle("is-current", f > 0 && f < 1);
   });
 }
 
@@ -303,6 +368,7 @@ document.fonts.ready.then(() => {
 
     productDeck(horizontal);
     const undoLine = processLine(horizontal);
+    customerReels("y");
 
     // Depth: photos drift a little slower than the page
     gsap.to(".hero-bg img", {
@@ -353,6 +419,7 @@ document.fonts.ready.then(() => {
     heroHeaderTrigger();
     productDeck(null);
     const undoLine = processLine(null);
+    customerReels("x");
     panels.forEach((panel) => {
       ScrollTrigger.create({
         trigger: panel,
@@ -374,6 +441,7 @@ document.fonts.ready.then(() => {
   mm.add("(prefers-reduced-motion: reduce)", () => {
     measureLine(true);
     setRun(1);
+    customerReels(null);
     heroHeaderTrigger();
     ScrollTrigger.create({
       start: 0,
@@ -404,9 +472,23 @@ window.addEventListener("resize", () => {
   if (current) setActive(current.getAttribute("href").slice(1));
 });
 
-/* ---------- Enquiry form (front-end only for this draft) ---------- */
-const form = document.querySelector(".form");
+/* ---------- Enquiry: no form backend yet, so it opens the buyer's email app, filled in ---------- */
+const form = document.querySelector(".enquiry");
 const status = form.querySelector(".form-status");
+const SALES_EMAIL = "alwar@khandelwalbusar.com";
+
+// the blanks in the sentence grow and shrink with what is typed, so the punctuation stays snug
+const measure = document.createElement("canvas").getContext("2d");
+const fitSlot = (input) => {
+  const cs = getComputedStyle(input);
+  measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const text = input.value || input.placeholder;
+  input.style.width = `${Math.ceil(measure.measureText(text).width) + 10}px`;
+};
+const fitSlots = () => form.querySelectorAll("input.slot").forEach(fitSlot);
+form.querySelectorAll("input.slot").forEach((input) => input.addEventListener("input", () => fitSlot(input)));
+document.fonts.ready.then(fitSlots);
+window.addEventListener("resize", fitSlots);
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -421,6 +503,18 @@ form.addEventListener("submit", (e) => {
     firstInvalid.focus({ preventScroll: true });
     return;
   }
-  status.textContent = "Enquiry sent. We'll reply within one working day.";
-  form.reset();
+  const v = (name) => form.elements[name].value.trim();
+  const lines = [
+    `Product: ${v("product")}`,
+    v("size") && `Size: ${v("size")}`,
+    v("quantity") && `Quantity: about ${v("quantity")} tonnes`,
+    v("city") && `Deliver to: ${v("city")}`,
+    "",
+    `Name: ${v("name")}`,
+    v("company") && `Company: ${v("company")}`,
+    `Reply to: ${v("contact")}`,
+  ].filter((l) => typeof l === "string"); // drops the blanks left empty, keeps the spacer line
+  const subject = `Enquiry: ${v("product")}${v("company") ? ` for ${v("company")}` : ""}`;
+  window.location.href = `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+  status.textContent = `Your email app should open with the enquiry ready to send. If it doesn't, write to ${SALES_EMAIL}.`;
 });
