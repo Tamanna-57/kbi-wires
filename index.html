@@ -10,9 +10,13 @@
     />
     <!-- Draft: keep out of search engines until real photos and figures are confirmed -->
     <meta name="robots" content="noindex, nofollow" />
+    <script>
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.documentElement.classList.add("motion");
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
-  <body>
+  <body class="on-hero">
     <a class="skip" href="#contact">Skip to contact</a>
 
     <header class="site-header">
@@ -48,24 +52,31 @@
       <div class="track">
         <!-- 1. Home -->
         <section class="panel panel-hero" id="home" aria-label="Introduction">
+          <figure class="hero-bg" aria-hidden="true">
+            <img src="/images/hero.jpg" alt="" fetchpriority="high" />
+          </figure>
           <div class="hero-copy">
-            <p class="kicker">Alwar, Rajasthan</p>
-            <h1>Galvanised steel for cable&nbsp;armour.</h1>
+            <p class="kicker">Khandelwal Busar Industries, Alwar</p>
+            <h1>Galvanised steel for cable armour.</h1>
             <p class="lede">
-              Steel tape, wire and strip from our Alwar plant, made for power and telecom cable
-              makers.
+              Steel tape, wire and strip for power and telecom cable makers, made at our plant in
+              Alwar, Rajasthan.
             </p>
             <div class="actions">
-              <a class="btn btn-solid" href="#products" data-nav>View products</a>
-              <a class="btn btn-ghost" href="#contact" data-nav>Request a quote</a>
+              <a class="btn btn-light" href="#products" data-nav>View products</a>
+              <a class="btn btn-outline-light" href="#contact" data-nav>Request a quote</a>
             </div>
           </div>
-          <figure class="hero-media">
-            <img src="/images/hero.jpg" alt="Steel wire running through a drawing machine" />
-          </figure>
-          <p class="scroll-cue" aria-hidden="true">
-            <span class="scroll-cue-line"></span>Scroll to move through the plant
-          </p>
+          <div class="hero-foot">
+            <span class="hero-rule" aria-hidden="true"></span>
+            <p class="scroll-cue" aria-hidden="true">
+              <span class="scroll-cue-line"></span>Scroll to move through the plant
+            </p>
+            <nav class="hero-links" aria-label="Products">
+              <a href="#products" data-nav>Galvanised steel tape</a>
+              <a href="#products" data-nav>Galvanised wire and strip</a>
+            </nav>
+          </div>
         </section>
 
         <!-- 2. Company -->
@@ -81,7 +92,7 @@
           <dl class="figures">
             <div class="figure">
               <dt>Years in manufacturing</dt>
-              <dd>45+</dd>
+              <dd><span data-count="45">45</span>+</dd>
             </div>
             <div class="figure">
               <dt>Alwar plant opened</dt>
@@ -93,7 +104,7 @@
             </div>
             <div class="figure">
               <dt>Cable and steel customers</dt>
-              <dd>15+</dd>
+              <dd><span data-count="15">15</span>+</dd>
             </div>
           </dl>
         </section>
@@ -108,7 +119,9 @@
           <!-- TODO: add confirmed size ranges and zinc coating weights -->
           <ul class="products products-2">
             <li class="product">
-              <img src="/images/product-tape.jpg" alt="Coil of galvanised steel tape" loading="lazy" />
+              <div class="product-media">
+                <img src="/images/product-tape.jpg" alt="Coil of galvanised steel tape" loading="lazy" />
+              </div>
               <h3>Galvanised steel tape</h3>
               <p>Armouring tape that protects underground power and telecom cables from corrosion and mechanical damage.</p>
               <ul class="specs">
@@ -117,7 +130,9 @@
               </ul>
             </li>
             <li class="product">
-              <img src="/images/product-wire.jpg" alt="Coils of galvanised steel wire" loading="lazy" />
+              <div class="product-media">
+                <img src="/images/product-wire.jpg" alt="Coils of galvanised steel wire" loading="lazy" />
+              </div>
               <h3>Galvanised wire and strip</h3>
               <p>Round wire and flat strip for armouring and shielding underground cables.</p>
               <ul class="specs">
