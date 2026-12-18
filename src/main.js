@@ -12,7 +12,6 @@ const panels = gsap.utils.toArray(".panel");
 const navLinks = gsap.utils.toArray(".nav a");
 const indicator = document.querySelector(".nav-indicator");
 const wireFill = document.querySelector(".wire-fill");
-const processFill = document.querySelector(".process-line span");
 const HEADER = 76;
 
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -142,29 +141,6 @@ function reveals(base) {
     });
   }
 
-  // Products: the photo is unveiled bottom-up, then the text follows
-  gsap.utils.toArray(".product").forEach((card, i) => {
-    const tl = gsap.timeline({ scrollTrigger: at(card) });
-    tl.from(card.querySelector(".product-media"), {
-      clipPath: "inset(100% 0% 0% 0%)",
-      duration: 1.2,
-      ease: "power3.inOut",
-      delay: i * 0.12,
-    }).from(card.querySelectorAll("h3, p, .specs li"), { y: 14, opacity: 0, duration: 0.7, stagger: 0.06, ease: "power2.out" }, "-=0.5");
-  });
-
-  // Process: each stage lights up in turn
-  gsap.utils.toArray(".steps li").forEach((step) => {
-    gsap.from(step.querySelectorAll(".step-n, .step-body > *"), {
-      y: 16,
-      opacity: 0,
-      duration: 0.8,
-      stagger: 0.07,
-      ease: "power2.out",
-      scrollTrigger: at(step, { start: horizontal ? "left 78%" : "top 85%" }),
-    });
-  });
-
   // Customers: names arrive row by row, the rules draw under them
   const customers = document.querySelector(".customers");
   if (customers) {
@@ -200,6 +176,91 @@ function reveals(base) {
   }
 
   return () => splits.forEach((s) => s.revert());
+}
+
+/* ---------- Products: the cards are dealt in from the right ---------- */
+function productDeck(horizontal) {
+  const [tape, wire] = gsap.utils.toArray(".product");
+  if (!tape || !wire) return;
+  if (horizontal) {
+    // Scrubbed by the sideways scroll: the wire card rises in, the tape card sweeps
+    // across from the right, tilted, passes over it and settles flat
+    const tl = gsap.timeline({
+      defaults: { ease: "power2.out" },
+      scrollTrigger: { trigger: ".panel-products", containerAnimation: horizontal, start: "left right", end: "left 6%", scrub: 0.9 },
+    });
+    tl.from(wire, { xPercent: 65, yPercent: 38, rotation: 4, duration: 0.85 }, 0).from(
+      tape,
+      { xPercent: 165, yPercent: 30, rotation: -11, rotationY: -22, scale: 0.92, transformPerspective: 1600, transformOrigin: "100% 100%", duration: 1 },
+      0,
+    );
+  } else {
+    [tape, wire].forEach((card, i) =>
+      gsap.from(card, {
+        xPercent: 38,
+        rotation: i ? 5 : -7,
+        opacity: 0,
+        ease: "power2.out",
+        scrollTrigger: { trigger: card, start: "top bottom", end: "top 55%", scrub: 0.8 },
+      }),
+    );
+  }
+}
+
+/* ---------- Process: the wire runs down the line; each stage lights up as it arrives ---------- */
+const run = document.querySelector(".process-run");
+const wireRun = document.querySelector(".wire-run");
+const stations = gsap.utils.toArray(".station");
+const dots = stations.map(() => {
+  const d = document.createElement("span");
+  d.className = "station-dot";
+  d.setAttribute("aria-hidden", "true");
+  run.appendChild(d);
+  return d;
+});
+let thresholds = [];
+let runP = 0;
+
+function measureLine(vertical) {
+  const len = vertical ? wireRun.offsetHeight : wireRun.offsetWidth;
+  thresholds = stations.map((st, i) => {
+    const at = vertical ? st.offsetTop : st.offsetLeft;
+    dots[i].style.left = vertical ? "" : `${at}px`;
+    dots[i].style.top = vertical ? `${at}px` : "";
+    return at / len;
+  });
+  // the wire turns silver as it leaves the zinc bath, halfway past stage 4
+  const zinc = document.querySelector(".station-zinc");
+  const zincAt = vertical ? zinc.offsetTop + zinc.offsetHeight / 2 : zinc.offsetLeft + zinc.offsetWidth / 2;
+  wireRun.style.setProperty("--zinc-at", `${((zincAt / len) * 100).toFixed(2)}%`);
+  setRun(runP);
+}
+
+function setRun(p) {
+  runP = p;
+  wireRun.style.setProperty("--p", p.toFixed(4));
+  stations.forEach((st, i) => {
+    const on = p >= thresholds[i] - 0.002;
+    st.classList.toggle("is-on", on);
+    dots[i].classList.toggle("is-on", on);
+  });
+}
+
+function processLine(horizontal) {
+  const vertical = !horizontal;
+  measureLine(vertical);
+  const onRefresh = () => measureLine(vertical);
+  ScrollTrigger.addEventListener("refresh", onRefresh);
+  const proxy = { p: 0 };
+  gsap.to(proxy, {
+    p: 1,
+    ease: "none",
+    onUpdate: () => setRun(proxy.p),
+    scrollTrigger: horizontal
+      ? { trigger: ".process-run", containerAnimation: horizontal, start: "left 72%", end: "right 78%", scrub: 0.6 }
+      : { trigger: ".process-run", start: "top 70%", end: "bottom 65%", scrub: 0.6 },
+  });
+  return () => ScrollTrigger.removeEventListener("refresh", onRefresh);
 }
 
 /* ---------- Layouts ---------- */
@@ -240,18 +301,8 @@ document.fonts.ready.then(() => {
       });
     });
 
-    // The process line is drawn as it passes through the viewport
-    gsap.to(processFill, {
-      scaleX: 1,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".process",
-        containerAnimation: horizontal,
-        start: "left 70%",
-        end: "right 60%",
-        scrub: true,
-      },
-    });
+    productDeck(horizontal);
+    const undoLine = processLine(horizontal);
 
     // Depth: photos drift a little slower than the page
     gsap.to(".hero-bg img", {
@@ -277,6 +328,7 @@ document.fonts.ready.then(() => {
     return () => {
       undoIntro();
       undoReveals();
+      undoLine();
       scrollTargetFor = verticalTarget;
     };
   });
@@ -288,6 +340,8 @@ document.fonts.ready.then(() => {
       start: "top top",
       end: () => `bottom ${HEADER}px`,
       onToggle: (self) => setOnHero(self.isActive),
+      // also right after measuring, for pages that open (or jump) past the hero
+      onRefresh: (self) => setOnHero(self.isActive),
     });
 
   mm.add("(max-width: 960px) and (prefers-reduced-motion: no-preference)", () => {
@@ -297,7 +351,8 @@ document.fonts.ready.then(() => {
       onUpdate: (self) => gsap.set(wireFill, { scaleX: self.progress }),
     });
     heroHeaderTrigger();
-    gsap.set(processFill, { scaleX: 1 });
+    productDeck(null);
+    const undoLine = processLine(null);
     panels.forEach((panel) => {
       ScrollTrigger.create({
         trigger: panel,
@@ -311,12 +366,14 @@ document.fonts.ready.then(() => {
     return () => {
       undoIntro();
       undoReveals();
+      undoLine();
     };
   });
 
   // Reduced motion: everything visible, no movement
   mm.add("(prefers-reduced-motion: reduce)", () => {
-    gsap.set(processFill, { scaleX: 1 });
+    measureLine(true);
+    setRun(1);
     heroHeaderTrigger();
     ScrollTrigger.create({
       start: 0,
