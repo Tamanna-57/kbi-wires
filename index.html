@@ -226,48 +226,68 @@
           </div>
         </section>
 
-        <!-- 5. Customers (text only, no logos) -->
+        <!-- 5. Customers: one column per product, running in opposite directions -->
         <section class="panel panel-customers" id="customers" aria-labelledby="customers-title">
-          <header class="panel-head">
-            <h2 id="customers-title">Who we supply</h2>
-            <p>Tape, wire and strip for power and telecom cable makers and steel processors.</p>
-          </header>
+          <div class="customers-side">
+            <header class="panel-head">
+              <h2 id="customers-title">Who we supply</h2>
+              <p>Tape, wire and strip for power and telecom cable makers and steel processors.</p>
+            </header>
+            <p class="ties-key">
+              <svg class="ties-key-mark" viewBox="0 0 44 20" aria-hidden="true"><path d="M4 15C22 15 22 5 40 5" /><circle cx="4" cy="15" r="3" /><circle cx="40" cy="5" r="3" /></svg>
+              <span>15 companies in all. A wire joins the three that take both products: Delton Cables, Paramount Communications and Tirupati Plastomatics.</span>
+            </p>
+          </div>
           <!-- Each product's own customers, from the client's lists. The columns run continuously
-               (src/main.js, customerReels): tape downwards, wire and strip upwards.
+               (src/main.js, customerReels): tape downwards, wire and strip upwards. As they pass,
+               a wire joins each company that appears in both (customerTies).
                Brand marks come from each company's own website; an initial where none was found -->
           <div class="reels">
             <div class="reel reel-down">
-              <h3 class="reel-title" id="reel-tape">Galvanised steel tape</h3>
+              <div class="reel-head">
+                <img class="reel-thumb" src="/images/product-tape.jpg" alt="" width="52" height="52" loading="lazy" />
+                <div>
+                  <h3 class="reel-title" id="reel-tape">Galvanised steel tape</h3>
+                  <p class="reel-count">13 companies</p>
+                </div>
+              </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-tape">
-                  <li><img class="mark" src="/images/customers/delton.png" alt="" width="36" height="36" />Delton Cables</li>
-                  <li><img class="mark" src="/images/customers/paramount.png" alt="" width="36" height="36" />Paramount Communications</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">E</span>Elkay Telelinks</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">S</span>STMC</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">G</span>Gulix</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">K</span>Krishna Udyog</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">M</span>Maa Durga Steel</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">R</span>Rajshree Cables</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">G</span>Ganpati Rolling</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">J</span>JV Industries</li>
-                  <li><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="36" height="36" />Tirupati Plastomatics</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">K</span>Kanhha Cables</li>
-                  <li><span class="mark mark-initial" aria-hidden="true">J</span>JMW Industries</li>
+                  <li data-c="delton"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></li>
+                  <li data-c="paramount"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></li>
+                  <li data-c="elkay"><span class="mark mark-initial" aria-hidden="true">E</span><span class="name">Elkay Telelinks</span></li>
+                  <li data-c="stmc"><span class="mark mark-initial" aria-hidden="true">S</span><span class="name">STMC</span></li>
+                  <li data-c="gulix"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Gulix</span></li>
+                  <li data-c="krishna"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Krishna Udyog</span></li>
+                  <li data-c="maa-durga"><span class="mark mark-initial" aria-hidden="true">M</span><span class="name">Maa Durga Steel</span></li>
+                  <li data-c="rajshree"><span class="mark mark-initial" aria-hidden="true">R</span><span class="name">Rajshree Cables</span></li>
+                  <li data-c="ganpati"><span class="mark mark-initial" aria-hidden="true">G</span><span class="name">Ganpati Rolling</span></li>
+                  <li data-c="jv"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JV Industries</span></li>
+                  <li data-c="tirupati"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></li>
+                  <li data-c="kanhha"><span class="mark mark-initial" aria-hidden="true">K</span><span class="name">Kanhha Cables</span></li>
+                  <li data-c="jmw"><span class="mark mark-initial" aria-hidden="true">J</span><span class="name">JMW Industries</span></li>
                 </ul>
               </div>
             </div>
             <div class="reel reel-up">
-              <h3 class="reel-title" id="reel-wire">Galvanised wire and strip</h3>
+              <div class="reel-head">
+                <img class="reel-thumb" src="/images/product-wire.jpg" alt="" width="52" height="52" loading="lazy" />
+                <div>
+                  <h3 class="reel-title" id="reel-wire">Galvanised wire and strip</h3>
+                  <p class="reel-count">5 companies</p>
+                </div>
+              </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-wire">
-                  <li><span class="mark mark-initial" aria-hidden="true">H</span>Havells India</li>
-                  <li><img class="mark" src="/images/customers/delton.png" alt="" width="36" height="36" />Delton Cables</li>
-                  <li><img class="mark" src="/images/customers/special-cables.png" alt="" width="36" height="36" />Special Cables</li>
-                  <li><img class="mark" src="/images/customers/paramount.png" alt="" width="36" height="36" />Paramount Communications</li>
-                  <li><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="36" height="36" />Tirupati Plastomatics</li>
+                  <li data-c="havells"><span class="mark mark-initial" aria-hidden="true">H</span><span class="name">Havells India</span></li>
+                  <li data-c="delton"><img class="mark" src="/images/customers/delton.png" alt="" width="40" height="40" /><span class="name">Delton Cables</span></li>
+                  <li data-c="special"><img class="mark" src="/images/customers/special-cables.png" alt="" width="40" height="40" /><span class="name">Special Cables</span></li>
+                  <li data-c="paramount"><img class="mark" src="/images/customers/paramount.png" alt="" width="40" height="40" /><span class="name">Paramount Communications</span></li>
+                  <li data-c="tirupati"><img class="mark" src="/images/customers/tirupati-plastomatics.png" alt="" width="40" height="40" /><span class="name">Tirupati Plastomatics</span></li>
                 </ul>
               </div>
             </div>
+            <svg class="ties" aria-hidden="true"></svg>
           </div>
         </section>
 

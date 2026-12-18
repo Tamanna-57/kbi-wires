@@ -783,22 +783,57 @@ h1 {
   box-shadow: inset 0 0 0 1.5px #fff, 0 0 12px rgba(255, 255, 255, 0.4);
 }
 
-/* ---- Customers ---- */
+/* ---- Customers: one column per product, running in opposite directions ---- */
 .panel-customers {
   display: grid;
-  grid-template-columns: minmax(260px, 0.8fr) 2fr;
-  column-gap: clamp(32px, 6vw, 120px);
+  grid-template-columns: minmax(240px, 0.7fr) 2.3fr;
+  column-gap: clamp(32px, 5vw, 96px);
   align-items: center;
+}
+.customers-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 6vh, 64px);
 }
 .panel-customers .panel-head {
   margin: 0;
 }
-/* Two reels, one per product: each runs continuously, tape down and wire up */
-.reels {
+/* the key: what the wires between the columns mean */
+.ties-key {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: clamp(24px, 3vw, 56px);
-  height: min(70vh, 640px);
+  grid-template-columns: 44px 1fr;
+  column-gap: 14px;
+  align-items: start;
+  max-width: 34ch;
+  padding-top: 20px;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.9375rem;
+  color: var(--steel);
+}
+.ties-key-mark {
+  width: 44px;
+  height: 20px;
+  margin-top: 2px;
+  overflow: visible;
+}
+.ties-key-mark path {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+}
+.ties-key-mark circle {
+  fill: var(--zinc);
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+}
+
+/* Two reels, one per product: tape runs down, wire and strip up; the gutter between them carries the wires */
+.reels {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  column-gap: clamp(72px, 9vw, 150px);
+  height: min(72vh, 660px);
 }
 .reel {
   display: flex;
@@ -806,13 +841,29 @@ h1 {
   min-height: 0;
   min-width: 0;
 }
-.reel-title {
-  font-size: var(--t-small);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--steel);
-  padding-bottom: 14px;
+.reel-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--graphite);
+}
+.reel-thumb {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--zinc-2);
+}
+.reel-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.reel-count {
+  font-size: var(--t-small);
+  color: var(--steel);
 }
 .reel-window {
   position: relative;
@@ -827,7 +878,7 @@ h1 {
   position: absolute;
   left: 0;
   right: 0;
-  height: 14%;
+  height: 16%;
   z-index: 1;
   pointer-events: none;
 }
@@ -847,16 +898,27 @@ h1 {
 .reel-list li {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--hairline);
-  font-size: clamp(1.0625rem, 1.35vw, 1.375rem);
+  gap: 16px;
+  padding: 14px 0;
+  font-size: clamp(1.125rem, 1.55vw, 1.5rem);
   font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  transition: color 0.3s var(--ease), opacity 0.3s var(--ease);
 }
 .reel-up .reel-list li {
-  padding: 24px 0;
+  padding: 20px 0;
+}
+/* pointing at a name: that company lights up wherever it appears, the rest step back */
+.reels.has-hot .reel-list li {
+  opacity: 0.35;
+}
+.reels.has-hot .reel-list li.is-hot {
+  opacity: 1;
+  color: var(--tempered);
+}
+.reel-list li.is-hot .mark {
+  box-shadow: inset 0 0 0 1.5px var(--tempered);
 }
 .reels.is-running .reel-down .reel-list {
   animation: reel-down var(--dur, 40s) linear infinite;
@@ -888,23 +950,52 @@ h1 {
 /* the brand mark in front of each name: one tile size for every customer */
 .mark {
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   background: #fff;
   box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: box-shadow 0.3s var(--ease);
 }
 img.mark {
   object-fit: contain;
-  padding: 5px;
+  padding: 6px;
 }
 .mark-initial {
   display: grid;
   place-items: center;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--steel);
+}
+/* the wires: drawn each frame between the two copies of a company that takes both products */
+.ties {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.tie path {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.25;
+}
+.tie circle {
+  fill: var(--zinc);
+  stroke: var(--graphite);
+  stroke-width: 1.25;
+}
+.tie.is-hot path,
+.tie.is-hot circle {
+  stroke: var(--tempered);
+  stroke-width: 2;
+}
+.tie.is-hot circle {
+  fill: var(--tempered);
 }
 
 /* ---- Quality (dark) ---- */
@@ -1287,11 +1378,28 @@ a.direct-item:hover .direct-value {
   .figure {
     padding-bottom: 24px;
   }
-  /* phones: the two reels become rows that run sideways, in opposite directions */
+  /* phones: the two reels become rows that run sideways, in opposite directions;
+     the wire and strip heading moves below its row, leaving the space between the rows to the wires */
   .reels {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 32px;
+    row-gap: 56px;
     height: auto;
+  }
+  .reel-up .reel-head {
+    order: 2;
+    padding: 16px 0 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--graphite);
+  }
+  .reel-head {
+    padding-bottom: 14px;
+  }
+  .reel-thumb {
+    width: 44px;
+    height: 44px;
+  }
+  .customers-side {
+    gap: 28px;
   }
   .reel-window::before,
   .reel-window::after {
@@ -1316,10 +1424,17 @@ a.direct-item:hover .direct-value {
   }
   .reel-list li,
   .reel-up .reel-list li {
-    padding: 14px 28px 14px 0;
-    border-bottom: 0;
+    padding: 16px 32px 16px 0;
     white-space: nowrap;
     font-size: 1.0625rem;
+  }
+  .mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  img.mark {
+    padding: 5px;
   }
   .reels.is-running .reel-down .reel-list {
     animation-name: reel-right;
@@ -1343,6 +1458,12 @@ a.direct-item:hover .direct-value {
 @media (prefers-reduced-motion: reduce) {
   .reels {
     height: auto;
+  }
+  .reel-up .reel-head {
+    order: 0;
+    padding: 0 0 16px;
+    border-top: 0;
+    border-bottom: 1px solid var(--graphite);
   }
   .reel-window::before,
   .reel-window::after {

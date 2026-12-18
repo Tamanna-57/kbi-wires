@@ -162,10 +162,13 @@ function reveals(base) {
     });
   }
 
-  // Customers: the two reels rise into place
+  // Customers: the two reels rise into place, then the wires between them appear
   const reelsEl = document.querySelector(".reels");
   if (reelsEl) {
-    gsap.from(".reel", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: "power3.out", scrollTrigger: at(reelsEl) });
+    const tl = gsap.timeline({ scrollTrigger: at(reelsEl) });
+    tl.from(".reel", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: "power3.out" })
+      .from(".ties", { opacity: 0, duration: 0.8, ease: "power1.out" }, 0.5)
+      .from(".ties-key", { y: 18, opacity: 0, duration: 0.9, ease: "power2.out" }, 0.2);
   }
 
   // Quality: image unveils left to right, checks draw in
@@ -257,6 +260,7 @@ function customerReels(axis) {
     list.style.setProperty("--dur", `${(loop / speed).toFixed(1)}s`);
   });
   reelsBox.classList.toggle("is-running", Boolean(axis));
+  customerTies();
 }
 
 // refill the loops when the window changes size
@@ -266,9 +270,149 @@ window.addEventListener("resize", () => {
   reelTimer = setTimeout(() => customerReels(reelAxis), 250);
 });
 
+/* ---------- Customers: a wire joins each company that takes both products as the columns pass ---------- */
+const tiesSvg = reelsBox.querySelector(".ties");
+const SVG_NS = "http://www.w3.org/2000/svg";
+const [tapeReel, wireReel] = reels;
+const keysIn = (r) => new Set(r.originals.map((li) => li.dataset.c));
+const bothKeys = [...keysIn(tapeReel)].filter((k) => keysIn(wireReel).has(k));
+let tieSets = []; // per shared company: every copy of it in each column
+const tiePool = [];
+let hotKey = null;
+let reelsInView = true;
+let tiesRaf = 0;
+
+function tieAt(i) {
+  if (!tiePool[i]) {
+    const g = document.createElementNS(SVG_NS, "g");
+    const path = document.createElementNS(SVG_NS, "path");
+    const a = document.createElementNS(SVG_NS, "circle");
+    const b = document.createElementNS(SVG_NS, "circle");
+    a.setAttribute("r", "3.5");
+    b.setAttribute("r", "3.5");
+    g.append(path, a, b);
+    tiesSvg.appendChild(g);
+    tiePool[i] = { g, path, a, b };
+  }
+  return tiePool[i];
+}
+
+function drawTies() {
+  const box = reelsBox.getBoundingClientRect();
+  const tw = tapeReel.win.getBoundingClientRect();
+  const ww = wireReel.win.getBoundingClientRect();
+  const side = ww.left >= tw.right - 1; // columns side by side: wires cross the gutter
+  const stacked = !side && reelAxis === "x" && ww.top >= tw.bottom - 1; // phone rows: wires drop between them
+  let n = 0;
+  if (side || stacked) {
+    const lo = (w) => (side ? w.top : w.left);
+    const hi = (w) => (side ? w.bottom : w.right);
+    const mid = (r) => (side ? (r.top + r.bottom) / 2 : (r.left + r.right) / 2);
+    // how far a point is inside a window: 0 at the soft edge, 1 once clear of it (no soft edges when still)
+    const inside = (c, w) => {
+      if (c < lo(w) || c > hi(w)) return 0;
+      if (!reelAxis) return 1;
+      const fade = (hi(w) - lo(w)) * 0.16;
+      return Math.min(1, (c - lo(w)) / fade, (hi(w) - c) / fade);
+    };
+    const span = side ? tw.height : tw.width;
+    const ends = (els, w) =>
+      els
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const c = mid(r);
+          return { el, r, c, v: inside(c, w) };
+        })
+        .filter((e) => e.v > 0);
+
+    for (const set of tieSets) {
+      const A = ends(set.tape, tw);
+      if (!A.length) continue;
+      const B = ends(set.wire, ww);
+      for (const a of A) {
+        for (const b of B) {
+          // the straighter the wire, the stronger it reads; it fades as it leaves either column
+          const near = 1 - Math.min(1, Math.abs(a.c - b.c) / span);
+          const o = a.v * b.v * (0.18 + 0.82 * near * near);
+          if (o < 0.03) continue;
+          const tie = tieAt(n++);
+          let x1, y1, x2, y2, d;
+          if (side) {
+            // out from the end of the tape name, across the gutter, into the wire column's mark
+            const nameEnd = a.el.querySelector(".name").getBoundingClientRect().right;
+            x1 = nameEnd + 14 - box.left;
+            y1 = a.c - box.top;
+            const edge = tw.right - box.left;
+            x2 = ww.left - 10 - box.left;
+            y2 = b.c - box.top;
+            const m = (edge + x2) / 2;
+            d = `M${x1} ${y1}H${edge}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
+          } else {
+            x1 = a.c - box.left;
+            y1 = a.r.bottom - 6 - box.top;
+            x2 = b.c - box.left;
+            y2 = b.r.top + 6 - box.top;
+            const m = (y1 + y2) / 2;
+            d = `M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;
+          }
+          tie.path.setAttribute("d", d);
+          tie.a.setAttribute("cx", x1);
+          tie.a.setAttribute("cy", y1);
+          tie.b.setAttribute("cx", x2);
+          tie.b.setAttribute("cy", y2);
+          const hot = set.key === hotKey;
+          tie.g.setAttribute("class", hot ? "tie is-hot" : "tie");
+          tie.g.style.opacity = (hotKey && !hot ? o * 0.3 : o).toFixed(3);
+          tie.g.style.display = "";
+        }
+      }
+    }
+  }
+  for (let i = n; i < tiePool.length; i++) tiePool[i].g.style.display = "none";
+}
+
+function tieLoop() {
+  drawTies();
+  tiesRaf = requestAnimationFrame(tieLoop);
+}
+function runTies() {
+  cancelAnimationFrame(tiesRaf);
+  tiesRaf = 0;
+  if (reelAxis && reelsInView) tiesRaf = requestAnimationFrame(tieLoop);
+  else requestAnimationFrame(drawTies); // still columns: draw once, after layout
+}
+
+// called whenever the columns are (re)built: gather every copy of each shared company
+function customerTies() {
+  tieSets = bothKeys.map((key) => ({
+    key,
+    tape: [...tapeReel.list.querySelectorAll(`[data-c="${key}"]`)],
+    wire: [...wireReel.list.querySelectorAll(`[data-c="${key}"]`)],
+  }));
+  runTies();
+}
+
+// pointing at a name lights that company up wherever it appears (the columns pause on hover)
+function setHot(key) {
+  if (key === hotKey) return;
+  hotKey = key;
+  reelsBox.classList.toggle("has-hot", Boolean(key));
+  reelsBox.querySelectorAll(".reel-list li").forEach((li) => li.classList.toggle("is-hot", li.dataset.c === key));
+  if (!tiesRaf) drawTies();
+}
+reelsBox.addEventListener("pointerover", (e) => {
+  const li = e.target.closest(".reel-list li");
+  setHot(li ? li.dataset.c : null);
+});
+reelsBox.addEventListener("pointerleave", () => setHot(null));
+
 // rest when the section is off screen
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => reelsBox.classList.toggle("is-idle", !entry.isIntersecting)).observe(reelsBox);
+  new IntersectionObserver(([entry]) => {
+    reelsInView = entry.isIntersecting;
+    reelsBox.classList.toggle("is-idle", !reelsInView);
+    runTies();
+  }).observe(reelsBox);
 }
 
 /* ---------- Process: the wire runs down the line; each stage lights up as it arrives ---------- */
