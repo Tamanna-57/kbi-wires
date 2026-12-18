@@ -6,6 +6,7 @@ import { SplitText } from "gsap/SplitText";
 import { runIntro } from "./intro.js";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
+if (import.meta.env.DEV) window.ScrollTrigger = ScrollTrigger; // for debugging in the dev server only
 
 const track = document.querySelector(".track");
 const panels = gsap.utils.toArray(".panel");
@@ -281,18 +282,24 @@ const dots = stations.map(() => {
   run.appendChild(d);
   return d;
 });
+const tip = document.querySelector(".wire-run-tip");
 const frames = stations.map((st) => {
   const svg = st.querySelector(".station-frame");
-  return { svg, paths: [...svg.querySelectorAll("path")], trace: svg.querySelector(".frame-trace") };
+  return { svg, trace: svg.querySelector(".frame-trace") };
 });
 // stages from the zinc bath on are drawn in silver
 const zincFrom = stations.findIndex((st) => st.classList.contains("station-zinc"));
 stations.forEach((st, i) => st.classList.toggle("is-zinc", i >= zincFrom));
 let thresholds = [];
 let runP = 0;
+let runLen = 0;
+let runVertical = false;
+const lit = stations.map(() => false);
 
 function measureLine(vertical) {
   const len = vertical ? wireRun.offsetHeight : wireRun.offsetWidth;
+  runLen = len;
+  runVertical = vertical;
   thresholds = stations.map((st, i) => {
     const at = vertical ? st.offsetTop : st.offsetLeft;
     dots[i].style.left = vertical ? "" : `${at}px`;
@@ -300,13 +307,13 @@ function measureLine(vertical) {
     return at / len;
   });
   // each photo's frame: a rounded outline that starts at the bottom left, where the line comes in
-  frames.forEach(({ svg, paths }) => {
+  frames.forEach(({ svg, trace }) => {
     const w = svg.clientWidth;
     const h = svg.clientHeight;
     const r = 12;
     const [L, T, R, B] = [1, 1, w - 1, h - 1];
     const d = `M${L} ${B - r}V${T + r}A${r} ${r} 0 0 1 ${L + r} ${T}H${R - r}A${r} ${r} 0 0 1 ${R} ${T + r}V${B - r}A${r} ${r} 0 0 1 ${R - r} ${B}H${L + r}A${r} ${r} 0 0 1 ${L} ${B - r}Z`;
-    paths.forEach((p) => p.setAttribute("d", d));
+    trace.setAttribute("d", d);
   });
   // the wire turns silver as it leaves the zinc bath, halfway past stage 4
   const zinc = document.querySelector(".station-zinc");
@@ -318,17 +325,34 @@ function measureLine(vertical) {
 function setRun(p) {
   runP = p;
   wireRun.style.setProperty("--p", p.toFixed(4));
+  const d = p * runLen;
+  tip.style.transform = runVertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
+  // only touch a stage when its state changes
   stations.forEach((st, i) => {
     const on = p >= thresholds[i] - 0.002;
+    if (on === lit[i]) return;
+    lit[i] = on;
     st.classList.toggle("is-on", on);
     dots[i].classList.toggle("is-on", on);
-    // the frame goes round as the line travels from this stage to the next
-    const from = thresholds[i];
-    const to = i + 1 < thresholds.length ? thresholds[i + 1] : 1;
-    const f = gsap.utils.clamp(0, 1, (p - from) / Math.max(to - from, 0.001));
-    frames[i].trace.style.strokeDashoffset = (1 - f).toFixed(4);
-    st.classList.toggle("is-current", f > 0 && f < 1);
   });
+}
+
+// each frame is drawn by the scroll itself: it starts as its photo comes in and closes while the photo is in full view
+function drawFrames(horizontal) {
+  return frames.map(({ trace }, i) =>
+    gsap.fromTo(
+      trace,
+      { strokeDashoffset: 1 },
+      {
+        strokeDashoffset: 0,
+        autoRound: false, // the outline's length is 1, so whole-pixel rounding would make it jump from empty to closed
+        ease: "none",
+        scrollTrigger: horizontal
+          ? { trigger: stations[i], containerAnimation: horizontal, start: "left 92%", end: "left 38%", scrub: true }
+          : { trigger: stations[i], start: "top 88%", end: "top 40%", scrub: true },
+      },
+    ),
+  );
 }
 
 function processLine(horizontal) {
@@ -342,9 +366,11 @@ function processLine(horizontal) {
     ease: "none",
     onUpdate: () => setRun(proxy.p),
     scrollTrigger: horizontal
-      ? { trigger: ".process-run", containerAnimation: horizontal, start: "left 72%", end: "right 78%", scrub: 0.6 }
-      : { trigger: ".process-run", start: "top 70%", end: "bottom 65%", scrub: 0.6 },
+      // locked to the page (the sideways scroll is already smoothed; smoothing again made it trail)
+      ? { trigger: ".process-run", containerAnimation: horizontal, start: "left 72%", end: "right 78%", scrub: true }
+      : { trigger: ".process-run", start: "top 70%", end: "bottom 65%", scrub: true },
   });
+  drawFrames(horizontal);
   return () => ScrollTrigger.removeEventListener("refresh", onRefresh);
 }
 
@@ -461,6 +487,7 @@ document.fonts.ready.then(() => {
   mm.add("(prefers-reduced-motion: reduce)", () => {
     measureLine(true);
     setRun(1);
+    frames.forEach(({ trace }) => (trace.style.strokeDashoffset = "0"));
     customerReels(null);
     heroHeaderTrigger();
     ScrollTrigger.create({
