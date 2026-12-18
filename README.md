@@ -38,13 +38,25 @@ Typeface: Geist (variable), one family throughout.
 
 Tecnofil, Global Steel Wire and Surana Wires were reviewed for structure. Ideas carried over: a short hero line over a strong photo, products shown as photo tiles with key specs, applications by industry, a catalogue download, the manufacturing process, and certifications.
 
+## Seeded data and where it came from
+
+Starter content, to be confirmed or changed:
+
+| Content | Source |
+| --- | --- |
+| Founded 1981 in Faridabad; Alwar plant makes galvanised steel tape, wire and strip for power and telecom cables | khandelwalbusar.com (home and products pages) |
+| Alwar plant opened 2005; new wire and strip (GWS) line added June 2025 | khandelwalbusar.com timeline and notice board |
+| Plant address: Plot A-22, Matsya Industrial Area, Alwar 301030 | GST register (GSTIN 08AABCK2365E1ZR); the company site gives PIN 301001 |
+| Sales phone +91 99999 73404, email alwar@khandelwalbusar.com | khandelwalbusar.com/contact_us |
+| Customer list | Provided by the client |
+| IS 3975 reference and process stages | Standard practice for cable armouring tape, wire and strip; not confirmed for this plant |
+
+No public source gives the Alwar plant's capacity, so the site does not show one.
+
 ## Still to confirm before launch
 
-These are placeholders in the draft, marked with `TODO` comments in `index.html`:
-
-- Company figures: capacity, wire range, year founded, customer count
-- Product list and spec ranges
-- Certifications (ISO, BIS, IS standards)
-- Plant address, phone and email
-- All images: the draft uses photos taken from the three competitor reference sites (Tecnofil, Global Steel Wire, Surana Wires), some of them licensed stock. They are for internal review only and must be replaced with your own photography before the site goes public.
+- Plant capacity, size ranges and zinc coating weights, to add to the company figures and product cards
+- Process stages used at the Alwar plant
+- Images: the hero, wire coil and plant photos come from competitor reference sites and must be replaced with your own photography before the site goes public; the tape photo is from khandelwalbusar.com
 - Enquiry form: front-end only; needs a backend or form service to send email
+- Remove the `noindex` tag in `index.html` when the site is ready to be found in search
