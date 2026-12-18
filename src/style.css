@@ -737,6 +737,32 @@ h1 {
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
+.customers li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+/* the brand mark in front of each name: one tile size for every customer */
+.mark {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+img.mark {
+  object-fit: contain;
+  padding: 5px;
+}
+.mark-initial {
+  display: grid;
+  place-items: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--steel);
+}
 
 /* ---- Quality (dark) ---- */
 .panel-quality {
