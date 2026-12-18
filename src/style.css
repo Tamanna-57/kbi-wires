@@ -622,12 +622,57 @@ h1 {
 .station:nth-child(even) {
   margin-top: 8vh;
 }
+.station-shot {
+  position: relative;
+  margin-bottom: 22px;
+}
 .station-media {
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 6px;
   background: #151c21;
-  margin-bottom: 18px;
+}
+/* the frame draws itself round each photo as the line reaches that stage;
+   a light runs round the stage you are on */
+.station-frame {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  overflow: visible;
+  pointer-events: none;
+}
+.station-frame path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.frame-trace {
+  stroke: #66737c;
+  stroke-width: 1.5;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.station.is-zinc .frame-trace {
+  stroke: #e3e9ec;
+}
+.frame-run {
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.06 0.94;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75));
+  transition: opacity 0.4s var(--ease);
+}
+.station.is-current .frame-run {
+  opacity: 1;
+  animation: frame-run 2.6s linear infinite;
+}
+@keyframes frame-run {
+  to {
+    stroke-dashoffset: -1;
+  }
 }
 .station-media img {
   width: 100%;
@@ -723,24 +768,79 @@ h1 {
 .panel-customers .panel-head {
   margin: 0;
 }
-.customers {
+/* Two reels, one per product: each runs continuously, tape down and wire up */
+.reels {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  column-gap: 32px;
-  border-top: 1px solid var(--hairline);
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(24px, 3vw, 56px);
+  height: min(70vh, 640px);
 }
-.customers li {
-  padding: 18px 0;
+.reel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.reel-title {
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--steel);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--graphite);
+}
+.reel-window {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.reel-list {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.reel-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--hairline);
   font-size: clamp(1.0625rem, 1.35vw, 1.375rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
-.customers li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.reel-up .reel-list li {
+  padding: 24px 0;
+}
+.reels.is-running .reel-down .reel-list {
+  animation: reel-down var(--dur, 40s) linear infinite;
+}
+.reels.is-running .reel-up .reel-list {
+  animation: reel-up var(--dur, 30s) linear infinite;
+}
+.reels:hover .reel-list,
+.reels:focus-within .reel-list,
+.reels.is-idle .reel-list {
+  animation-play-state: paused;
+}
+@keyframes reel-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+@keyframes reel-down {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+@keyframes reel-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes reel-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 /* the brand mark in front of each name: one tile size for every customer */
 .mark {
@@ -813,105 +913,203 @@ img.mark {
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-/* ---- Contact ---- */
+/* ---- Contact: the enquiry as one sentence, then the direct lines ---- */
 .panel-contact {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  grid-template-rows: 1fr auto;
-  column-gap: clamp(32px, 6vw, 120px);
-  align-items: center;
-  border-left: 0;
-}
-.contact-copy {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  justify-content: center;
+  gap: clamp(28px, 4.5vh, 52px);
+  border-left: 0;
 }
-.contact-copy > p {
-  color: var(--steel);
-  max-width: 40ch;
+.contact-title {
+  font-size: var(--t-h2);
 }
-.contact-list {
-  margin-top: 16px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.enquiry {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4vh, 40px);
+}
+/* the sentence: large type, the blanks filled in tempered blue */
+.enquiry-line {
+  max-width: 30em;
+  font-size: clamp(1.5rem, 2.55vw, 2.6rem);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.025em;
+  color: var(--graphite);
+}
+.slot {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--tempered);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--hairline);
+  border-radius: 0;
+  padding: 0 2px;
+  margin: 0 2px;
+  transition: border-color 0.25s var(--ease);
+}
+.slot::placeholder {
+  color: #a3adb3;
+  opacity: 1;
+}
+.slot:hover,
+.slot-select:hover {
+  border-color: var(--steel);
+}
+.slot:focus,
+.slot-select:focus-within {
+  outline: none;
+  border-color: var(--tempered);
+}
+.slot-size {
+  width: 6.4em;
+}
+.slot-qty {
+  width: 1.9em;
+  text-align: center;
+}
+.slot-city {
+  width: 5.6em;
+}
+.slot-select {
+  display: inline-block;
+  position: relative;
+  padding-right: 0.9em;
+}
+.slot-select select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.slot-select select:focus {
+  outline: none;
+}
+.slot-select::after {
+  content: "";
+  position: absolute;
+  right: 0.12em;
+  top: 50%;
+  width: 0.36em;
+  height: 0.36em;
+  margin-top: -0.28em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.slot-select select option {
+  color: var(--graphite);
+  font-size: 1rem;
+}
+.enquiry-you {
   display: grid;
-  gap: 14px;
-}
-.contact-list div {
-  display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 16px;
-}
-.contact-list dt {
-  color: var(--steel);
-  font-size: var(--t-small);
-  padding-top: 2px;
-}
-.contact-list a {
-  text-decoration: none;
-  box-shadow: inset 0 -1px 0 var(--hairline);
-}
-.contact-list a:hover {
-  box-shadow: inset 0 -1px 0 var(--graphite);
-}
-
-.form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 20px;
-  padding: clamp(24px, 3vw, 40px);
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px rgba(27, 33, 38, 0.06), 0 12px 32px -20px rgba(27, 33, 38, 0.25);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(20px, 3vw, 48px);
+  max-width: 980px;
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-.field-wide {
-  grid-column: 1 / -1;
+  gap: 4px;
 }
 .field label {
   font-size: var(--t-small);
   color: var(--steel);
 }
-.field input,
-.field select,
-.field textarea {
+.field input {
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   color: var(--graphite);
-  background: var(--zinc);
+  background: transparent;
   border: 0;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px transparent;
-  padding: 11px 12px;
-  transition: box-shadow 0.2s var(--ease), background-color 0.2s;
-  resize: vertical;
+  border-bottom: 1.5px solid var(--hairline);
+  border-radius: 0;
+  padding: 8px 0;
+  transition: border-color 0.25s var(--ease);
 }
-.field :is(input, select, textarea):focus {
+.field input:hover {
+  border-color: var(--steel);
+}
+.field input:focus {
   outline: none;
-  background: #fff;
-  box-shadow: inset 0 0 0 1.5px var(--tempered);
+  border-color: var(--tempered);
 }
+.slot[aria-invalid="true"],
 .field [aria-invalid="true"] {
-  box-shadow: inset 0 0 0 1.5px #b3261e;
+  border-color: #b3261e;
 }
-.form-foot {
-  grid-column: 1 / -1;
+.enquiry-foot {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 4px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
 .form-status {
   font-size: var(--t-small);
   color: var(--steel);
+  max-width: 46ch;
+}
+/* direct lines: call, email, the plant */
+.direct {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.3fr;
+  column-gap: clamp(20px, 3vw, 48px);
+  border-top: 1px solid var(--graphite);
+  padding-top: 18px;
+}
+.direct-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-decoration: none;
+}
+.direct-label {
+  font-size: var(--t-small);
+  color: var(--steel);
+}
+.direct-value {
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+a.direct-item .direct-value {
+  box-shadow: inset 0 -1px 0 var(--hairline);
+  transition: box-shadow 0.25s var(--ease), color 0.25s var(--ease);
+}
+a.direct-item:hover .direct-value {
+  color: var(--tempered);
+  box-shadow: inset 0 -1px 0 var(--tempered);
+}
+.direct-address {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  max-width: 30ch;
+}
+.direct .text-link {
+  margin-top: 2px;
 }
 
 .site-footer {
-  grid-column: 1 / -1;
-  padding-top: 24px;
+  padding-top: 0;
   font-size: var(--t-small);
   color: var(--steel);
 }
@@ -1024,8 +1222,7 @@ img.mark {
   }
   .about-grid,
   .panel-customers,
-  .panel-quality,
-  .panel-contact {
+  .panel-quality {
     grid-template-columns: 1fr;
     row-gap: 32px;
   }
@@ -1047,18 +1244,60 @@ img.mark {
   .figure {
     padding-bottom: 24px;
   }
-  .customers {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 20px;
+  /* phones: the two reels become rows that run sideways, in opposite directions */
+  .reels {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+    height: auto;
   }
-  .customers li {
-    padding: 14px 0;
+  .reel-window {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
+  }
+  .reel-list {
+    flex-direction: row;
+    width: max-content;
+  }
+  .reel-list li,
+  .reel-up .reel-list li {
+    padding: 14px 28px 14px 0;
+    border-bottom: 0;
+    white-space: nowrap;
+    font-size: 1.0625rem;
+  }
+  .reels.is-running .reel-down .reel-list {
+    animation-name: reel-right;
+  }
+  .reels.is-running .reel-up .reel-list {
+    animation-name: reel-left;
   }
   .quality-media {
     aspect-ratio: 4 / 3;
   }
-  .form {
+  .enquiry-you,
+  .direct {
     grid-template-columns: 1fr;
+    row-gap: 18px;
+  }
+  .enquiry-line {
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reels {
+    height: auto;
+  }
+  .reel-window {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .reel-list {
+    flex-direction: column;
+    width: auto;
+  }
+  .reel-list li {
+    white-space: normal;
   }
 }
 
