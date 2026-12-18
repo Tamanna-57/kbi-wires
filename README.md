@@ -19,7 +19,10 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - `index.html` — all content and sections
 - `src/style.css` — design tokens and layout
 - `src/main.js` — horizontal scroll (GSAP ScrollTrigger), nav highlighting, enquiry form
-- `src/intro.js` — opening sequence in 3D (three.js, loaded only when it plays): a galvanised wire runs in from the left and winds along a steel core like a solenoid seen from the side, then its free end pulls the hero in from the right. If WebGL is unavailable it goes straight to the page. Any scroll, key or tap fast-forwards it; it is skipped for reduced motion and when the page opens on a section link (`/#contact`)
+- `src/intro.js` — opening sequence in 3D (three.js, loaded only when it plays): a galvanised wire runs in from the left onto a spinning reel and builds a real coil, about 265 turns laid in 10 layers as the traverse runs back and forth; the free end then runs off to the right and pulls the hero in. If WebGL is unavailable it goes straight to the page. Any scroll, key or tap fast-forwards it; it is skipped for reduced motion and when the page opens on a section link (`/#contact`)
+- Products — the two cards are dealt in from the right as the section scrolls in, the tape card sweeping over the wire card before it settles (`productDeck` in `src/main.js`)
+- Process — a production line: a wire runs along the six stages as you scroll and each stage lights up as it arrives; the wire is raw steel until stage 4 (galvanising) and silver after it (`processLine` in `src/main.js`)
+- `tools/renders/` — renders the product and process images in 3D. With `npm run dev` running, open `/tools/renders/?scene=tape&w=1600&h=1200` (scenes: `tape`, `wire`, `steel`, `drawing`, `cleaning`, `galvanising`, `testing`, `dispatch`) and save the canvas
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names
 
 ## Design tokens
@@ -31,7 +34,7 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 | Steel | `#5e6a72` | Secondary text |
 | Hairline | `#c7cdd1` | Rules, the header wire |
 | Tempered blue | `#2d45a8` | Single accent (colour of heat-tempered steel) |
-| Mill | `#1e272e` | Dark quality panel |
+| Mill | `#1e272e` | Dark panels: intro, process, quality |
 
 Typeface: Geist (variable), one family throughout.
 
@@ -58,6 +61,6 @@ No public source gives the Alwar plant's capacity, so the site does not show one
 
 - Plant capacity, size ranges and zinc coating weights, to add to the company figures and product cards
 - Process stages used at the Alwar plant
-- Images: the hero, wire coil and plant photos come from competitor reference sites and must be replaced with your own photography before the site goes public; the tape photo is from khandelwalbusar.com
+- Images: the product and process images are 3D renders made for this site (`tools/renders`), so they can stay until you have photographs. The hero and quality photos still come from a competitor reference site (Tecnofil) and must be replaced with your own photography before the site goes public
 - Enquiry form: front-end only; needs a backend or form service to send email
 - Remove the `noindex` tag in `index.html` when the site is ready to be found in search
