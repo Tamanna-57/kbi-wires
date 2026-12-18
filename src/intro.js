@@ -37,7 +37,10 @@ export function runIntro() {
   let release;
   const ready = new Promise((r) => (release = r));
 
+  let ended = false;
   const end = () => {
+    if (ended) return;
+    ended = true;
     root.classList.remove("has-intro");
     gsap.set(".panel-hero", { clearProps: "transform" });
     intro.remove();
@@ -45,8 +48,14 @@ export function runIntro() {
     window.dispatchEvent(new Event("intro:done"));
   };
 
+  // On a slow connection, don't hold the page behind a dark screen: open it straight away
+  const giveUp = setTimeout(end, 2500);
   Promise.all([import("three"), import("three/examples/jsm/environments/RoomEnvironment.js")])
-    .then(([THREE, { RoomEnvironment }]) => play(THREE, RoomEnvironment, intro, end, release))
+    .then(([THREE, { RoomEnvironment }]) => {
+      if (ended) return;
+      clearTimeout(giveUp);
+      play(THREE, RoomEnvironment, intro, end, release);
+    })
     .catch(end); // no WebGL or the module failed: go straight to the page
 
   return ready;
@@ -101,7 +110,7 @@ function play(THREE, RoomEnvironment, intro, end, release) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
   const key = new THREE.DirectionalLight(0xffffff, 0);
-  key.position.set(-3.5, 9, 5);
+  key.position.set(-6, 8.5, 5);
   key.castShadow = true; // turns shade each other and the floor: that is what makes it read as solid
   key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 25 });
@@ -127,7 +136,7 @@ function play(THREE, RoomEnvironment, intro, end, release) {
   const fitDist = visibleW / 2 / (Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect);
   const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 200);
   const target = new THREE.Vector3(0, -0.15, 0);
-  const cam = { az: -0.22, el: 0.3, dist: fitDist * 1.22 };
+  const cam = { az: -0.42, el: 0.34, dist: fitDist * 1.25 };
   const placeCamera = () => {
     const c = Math.cos(cam.el);
     camera.position.set(Math.sin(cam.az) * c * cam.dist, Math.sin(cam.el) * cam.dist, Math.cos(cam.az) * c * cam.dist);
@@ -136,8 +145,8 @@ function play(THREE, RoomEnvironment, intro, end, release) {
   placeCamera();
 
   /* ---------- Reel ---------- */
-  const frame = new THREE.Group(); // the reel's orientation: front face turned towards the left
-  frame.rotation.y = -0.78;
+  const frame = new THREE.Group(); // the reel's orientation: its face, where the layers show, turned towards the viewer
+  frame.rotation.y = -0.56;
   scene.add(frame);
   const spinner = new THREE.Group(); // everything that turns
   frame.add(spinner);
@@ -205,7 +214,8 @@ function play(THREE, RoomEnvironment, intro, end, release) {
     const geo = new THREE.TorusGeometry(r, WR, small ? 6 : 8, small ? 64 : 88);
     const mesh = shadowed(new THREE.InstancedMesh(geo, wireMat, n));
     for (let i = 0; i < n; i++) {
-      const slot = odd ? n - 1 - i : i; // the traverse runs back on odd layers
+      // the first layer starts at the front, where the first slow wraps can be seen; the traverse reverses each layer
+      const slot = odd ? i : n - 1 - i;
       const z = -WIDTH / 2 + WR + (odd ? WR : 0) + slot * D;
       // each turn gets its own roll, so the zinc spangle doesn't line up into bands
       mesh.setMatrixAt(i, m4.makeTranslation(0, 0, z).multiply(roll.makeRotationZ(Math.random() * Math.PI * 2)));
@@ -259,22 +269,78 @@ function play(THREE, RoomEnvironment, intro, end, release) {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  /* ---------- Winding speed: a few slow, visible wraps, then the machine spins up ---------- */
+  const N = order.length;
+  const SLOW = 3; // turns laid slowly enough to see the wire go round
+  const smooth = (e0, e1, x) => {
+    const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+  // speed through the run: ease in, a slow stretch, spin up, full speed, slow to a stop
+  const slowShape = (u) => smooth(0, 0.05, u) * (1 - smooth(0.2, 0.45, u));
+  const fastShape = (u) => smooth(0.2, 0.45, u) * (1 - smooth(0.8, 1, u));
+  const STEPS = 1200;
+  const A = [0];
+  const B = [0];
+  for (let i = 1; i <= STEPS; i++) {
+    const u = (i - 0.5) / STEPS;
+    A.push(A[i - 1] + slowShape(u) / STEPS);
+    B.push(B[i - 1] + fastShape(u) / STEPS);
+  }
+  const iSlow = Math.round(0.22 * STEPS);
+  const v1 = SLOW / (A[iSlow] + 1e-9);
+  const vMax = (N - v1 * A[STEPS]) / B[STEPS];
+  const turnsAt = (u) => {
+    const x = Math.min(1, Math.max(0, u)) * STEPS;
+    const i = Math.floor(x);
+    const j = Math.min(STEPS, i + 1);
+    const f = x - i;
+    const at = (k) => v1 * A[k] + vMax * B[k];
+    return Math.min(N, at(i) + (at(j) - at(i)) * f);
+  };
+  // the reel's turning follows the wire for the slow wraps, then is held to a pace the eye can follow
+  const spinFor = (t) => (t < SLOW + 2 ? t : SLOW + 2 + (t - SLOW - 2) * 0.022);
+
+  // the turn being laid, drawn as a growing arc from where the wire lands
+  const lead = shadowed(new THREE.Mesh(new THREE.BufferGeometry(), wireMat));
+  frame.add(lead);
+  let leadKey = "";
+  const drawLead = (t) => {
+    const k = Math.floor(t);
+    const frac = t - k;
+    lead.visible = k < N && k < 12 && frac > 0.01; // at full speed it is a blur anyway
+    if (!lead.visible) return;
+    const o = order[k];
+    const arc = frac * Math.PI * 2;
+    const geoKey = `${k}:${arc.toFixed(3)}`;
+    if (geoKey !== leadKey) {
+      lead.geometry.dispose();
+      lead.geometry = new THREE.TorusGeometry(o.r, WR, small ? 6 : 8, Math.max(6, Math.ceil(88 * frac)), arc);
+      leadKey = geoKey;
+    }
+    lead.position.set(0, 0, o.z);
+    lead.rotation.z = Math.PI / 2 - arc; // laid wire is carried round clockwise from the top
+  };
+
   /* ---------- Frame ---------- */
-  const s = { feed: 0, wind: 0, spin: 0, reel: 0, out: 0 };
+  const s = { feed: 0, u: 0, extra: 0, reel: 0, out: 0, sweep: 0 };
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const render = () => {
-    const turns = Math.floor(s.wind * order.length);
-    layers.forEach((L) => (L.mesh.count = Math.max(0, Math.min(L.n, turns - L.start))));
-    spinner.rotation.z = -s.spin * Math.PI * 2;
+    const t = turnsAt(s.u);
+    const done = Math.floor(t);
+    layers.forEach((L) => (L.mesh.count = Math.max(0, Math.min(L.n, done - L.start))));
+    drawLead(t);
+    spinner.rotation.z = -(spinFor(t) + s.extra) * Math.PI * 2;
+    key.position.x = -6 + 9 * s.sweep;
 
-    // feed: runs in from the left, follows the traverse, then its end is reeled in
-    const c = contact(turns);
+    // feed: runs in from the left, follows the traverse, then its end runs onto the coil
+    const c = contact(done);
     if (s.reel >= 1) span(feed, c, c);
     else {
       a.lerpVectors(source, c, s.reel);
       b.lerpVectors(source, c, s.reel > 0 ? 1 : s.feed);
-      span(feed, a, b, s.wind === 0 && s.feed < 1);
+      span(feed, a, b, s.u === 0 && s.feed < 1);
     }
     // tail: the free end runs off to the right
     b.lerpVectors(last, tailEnd, s.out);
@@ -299,34 +365,39 @@ function play(THREE, RoomEnvironment, intro, end, release) {
 
   const cleanup = () => {
     removeListeners();
+    lead.geometry.dispose();
     renderer.dispose();
     pmrem.dispose();
     end();
   };
 
   /* ---------- Motion ---------- */
+  const WIND = 3.1;
+  const W0 = 0.62; // the wire reaches the reel as the lights come up
   const tl = gsap.timeline({ onUpdate: render, onComplete: cleanup, defaults: { ease: "none" } });
-  tl.to(lights, { k: 1, duration: 1.1, ease: "power2.out" }, 0)
-    .to(cam, { dist: fitDist, duration: 1.8, ease: "power3.out" }, 0)
-    .to(cam, { az: 0.16, el: 0.2, duration: 6, ease: "sine.inOut" }, 0)
+  tl.to(lights, { k: 1, duration: 0.9, ease: "power2.out" }, 0)
+    // the camera eases round to the coil's face and moves in as it fills
+    .to(cam, { dist: fitDist * 0.94, az: 0.06, el: 0.22, duration: W0 + WIND + 0.5, ease: "sine.inOut" }, 0)
     // the wire runs in from the left, gathering speed
-    .to(s, { feed: 1, duration: 0.6, ease: "power2.in" }, 0.45)
-    // and the reel takes it: layer over layer, the traverse running back and forth
-    .to(s, { wind: 1, duration: 2.9, ease: "power1.inOut" }, 1.05)
-    .to(s, { spin: 9, duration: 2.9, ease: "power1.inOut" }, 1.05)
-    .call(placeMark, null, 3.1)
-    .from(mark, { opacity: 0, y: 10, duration: 0.8, ease: "power2.out" }, 3.2)
-    // the last of the feed runs onto the coil
-    .to(s, { reel: 1, duration: 0.35, ease: "power2.in" }, 3.95)
-    .to(s, { spin: 9.6, duration: 0.35, ease: "none" }, 3.95)
-    // the free end runs off to the right
-    .to(s, { out: 1, duration: 0.45, ease: "power2.in" }, 4.3)
-    .addLabel("pull", 4.8)
-    // and pulls the page in from the right; the reel turns as it pays out
-    .to(intro, { x: -W, duration: 1.35, ease: "power3.inOut" }, "pull")
-    .fromTo(".panel-hero", { x: W }, { x: 0, duration: 1.35, ease: "power3.inOut", immediateRender: false }, "pull")
-    .to(s, { spin: 10.4, duration: 1.35, ease: "power3.inOut" }, "pull")
-    .call(release, null, "pull+=0.7");
+    .to(s, { feed: 1, duration: 0.52, ease: "power2.in" }, 0.1)
+    // a few slow wraps you can follow, then the machine spins up and lays the layers
+    .to(s, { u: 1, duration: WIND }, W0)
+    // the light travels across the zinc as the coil grows
+    .to(s, { sweep: 1, duration: WIND + 0.4, ease: "sine.inOut" }, W0)
+    // as the reel slows, the last of the feed runs onto the coil
+    .to(s, { reel: 1, duration: 0.45, ease: "power2.inOut" }, W0 + WIND - 0.5)
+    .call(placeMark, null, W0 + WIND - 0.45)
+    .from(mark, { opacity: 0, y: 10, duration: 0.7, ease: "power2.out" }, W0 + WIND - 0.35)
+    // a beat at rest; then the free end is drawn off to the right, the reel paying out
+    .addLabel("draw", W0 + WIND + 0.3)
+    .to(s, { out: 1, duration: 0.42, ease: "power2.in" }, "draw")
+    .to(s, { extra: 0.25, duration: 0.42, ease: "power2.in" }, "draw")
+    .addLabel("pull", "draw+=0.42")
+    // and pulls the page in from the right
+    .to(intro, { x: -W, duration: 1.3, ease: "power3.inOut" }, "pull")
+    .fromTo(".panel-hero", { x: W }, { x: 0, duration: 1.3, ease: "power3.inOut", immediateRender: false }, "pull")
+    .to(s, { extra: 1.3, duration: 1.3, ease: "power3.inOut" }, "pull")
+    .call(release, null, "pull+=0.65");
 
   /* ---------- Skip: any scroll, key or tap fast-forwards ---------- */
   const skip = (e) => {

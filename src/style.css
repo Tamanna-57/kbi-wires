@@ -212,16 +212,52 @@ a {
 .nav a[aria-current="true"] {
   color: var(--graphite);
 }
+/* the section you are in: a small marker under its name, sliding between links */
 .nav-indicator {
   position: absolute;
   left: 0;
-  bottom: -2px;
-  height: 2px;
+  bottom: -5px;
   width: 0;
-  background: var(--tempered);
-  border-radius: 2px;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 5px solid var(--tempered);
   opacity: 0;
-  transition: transform 0.45s var(--ease), width 0.45s var(--ease), opacity 0.3s;
+  transition: transform 0.45s var(--ease), opacity 0.3s;
+}
+.on-hero .nav-indicator {
+  border-bottom-color: #fff;
+}
+
+/* Rolling letters: on hover each letter rolls up and an accent copy rolls in, left to right */
+.roll {
+  display: inline-flex;
+  vertical-align: top;
+}
+.roll-ch {
+  display: inline-flex;
+  flex-direction: column;
+  height: 1.3em;
+  line-height: 1.3em;
+  overflow: hidden;
+}
+.roll-ch > span {
+  display: block;
+  transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+  transition-delay: calc(var(--i) * 16ms);
+}
+.roll-ch > span + span {
+  color: var(--tempered);
+}
+a:hover .roll-ch > span,
+a:focus-visible .roll-ch > span {
+  transform: translateY(-100%);
+}
+.on-hero .nav .roll-ch > span + span {
+  color: #fff;
+}
+.header-cta .roll-ch > span + span {
+  color: inherit;
 }
 
 .header-cta {

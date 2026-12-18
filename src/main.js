@@ -20,6 +20,27 @@ document.getElementById("year").textContent = new Date().getFullYear();
 const withIntro = document.documentElement.classList.contains("has-intro");
 const introReady = runIntro();
 
+/* ---------- Rolling letters on the nav and the header button ---------- */
+document.querySelectorAll(".nav a, .header-cta").forEach((link) => {
+  const text = link.textContent.trim();
+  const said = document.createElement("span");
+  said.className = "sr-only";
+  said.textContent = text; // screen readers read the word, not the letters
+  const roll = document.createElement("span");
+  roll.className = "roll";
+  roll.setAttribute("aria-hidden", "true");
+  [...text].forEach((ch, i) => {
+    const cell = document.createElement("span");
+    cell.className = "roll-ch";
+    cell.style.setProperty("--i", i);
+    const glyph = document.createElement("span");
+    glyph.textContent = ch === " " ? "\u00a0" : ch;
+    cell.append(glyph, glyph.cloneNode(true));
+    roll.append(cell);
+  });
+  link.replaceChildren(said, roll);
+});
+
 /* ---------- Active section, sliding nav indicator, header colour ---------- */
 const setOnHero = (on) => document.body.classList.toggle("on-hero", on);
 
@@ -36,8 +57,7 @@ function setActive(id) {
   });
   if (active) {
     indicator.style.opacity = "1";
-    indicator.style.width = `${active.offsetWidth}px`;
-    indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+    indicator.style.transform = `translateX(${active.offsetLeft + active.offsetWidth / 2 - 4}px)`;
   } else {
     indicator.style.opacity = "0";
   }
