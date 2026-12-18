@@ -11,12 +11,36 @@
     <!-- Draft: keep out of search engines until real photos and figures are confirmed -->
     <meta name="robots" content="noindex, nofollow" />
     <script>
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("motion");
+        // Opening sequence plays unless the visitor arrives on a section link
+        if (!location.hash) document.documentElement.classList.add("has-intro");
+      }
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="on-hero">
+    <!-- Opening sequence: the wire winds onto a drum, then pulls the page in (src/intro.js) -->
+    <div class="intro">
+      <svg class="intro-svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="zinc-sheen" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#dfe5e8" />
+            <stop offset="0.42" stop-color="#9aa6ad" />
+            <stop offset="0.58" stop-color="#7c8890" />
+            <stop offset="1" stop-color="#c9d2d7" />
+          </linearGradient>
+        </defs>
+        <g class="spool"><g class="drum"></g></g>
+        <g class="wires"></g>
+      </svg>
+      <p class="intro-mark" aria-hidden="true">
+        <span>KBI Wires</span>
+        <span>Khandelwal Busar Industries, Alwar</span>
+      </p>
+      <button class="intro-skip" type="button">Skip intro</button>
+    </div>
+
     <a class="skip" href="#contact">Skip to contact</a>
 
     <header class="site-header">

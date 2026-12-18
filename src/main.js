@@ -3,6 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { SplitText } from "gsap/SplitText";
+import { runIntro } from "./intro.js";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 
@@ -15,6 +16,10 @@ const processFill = document.querySelector(".process-line span");
 const HEADER = 76;
 
 document.getElementById("year").textContent = new Date().getFullYear();
+
+// Opening sequence (skipped for reduced motion and deep links); the hero waits for it
+const withIntro = document.documentElement.classList.contains("has-intro");
+const introReady = runIntro();
 
 /* ---------- Active section, sliding nav indicator, header colour ---------- */
 const setOnHero = (on) => document.body.classList.toggle("on-hero", on);
@@ -68,9 +73,14 @@ function heroIntro() {
   });
   gsap.set(".hero-copy, .hero-foot", { visibility: "visible" });
 
-  const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-  tl.from(".hero-bg img", { scale: 1.18, duration: 2.6, ease: "power2.out" }, 0)
-    .from(".hero-bg", { opacity: 0, duration: 1.2, ease: "power1.out" }, 0)
+  const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+  introReady.then(() => tl.play());
+  // After the opening sequence the photo arrives with the page, so it only settles
+  if (withIntro) tl.from(".hero-bg img", { scale: 1.08, duration: 2.2, ease: "power2.out" }, 0);
+  else
+    tl.from(".hero-bg img", { scale: 1.18, duration: 2.6, ease: "power2.out" }, 0)
+      .from(".hero-bg", { opacity: 0, duration: 1.2, ease: "power1.out" }, 0);
+  tl
     .to(".site-header", { opacity: 1, duration: 0.9 }, 0.5)
     .from(".kicker", { y: 14, opacity: 0, duration: 0.8 }, 0.45)
     .from(split.lines, { yPercent: 105, duration: 1.15, stagger: 0.11 }, 0.55)
@@ -328,6 +338,9 @@ document.fonts.ready.then(() => {
   const el = id && document.getElementById(id);
   if (el) window.scrollTo(0, scrollTargetFor(el));
 });
+
+// The page slid in under a transform: measure scroll positions again once it has landed
+window.addEventListener("intro:done", () => ScrollTrigger.refresh());
 
 window.addEventListener("resize", () => {
   const current = document.querySelector('.nav a[aria-current="true"]');
