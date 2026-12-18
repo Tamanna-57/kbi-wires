@@ -80,7 +80,7 @@ document.querySelectorAll("[data-nav]").forEach((link) => {
       duration: reduce ? 0 : 1.2,
       ease: "power3.inOut",
     });
-    history.replaceState(null, "", `#${id}`);
+    // the address is left as it is: a "#section" in it would skip the opening sequence on the next reload
   });
 });
 

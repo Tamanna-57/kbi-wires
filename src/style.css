@@ -707,6 +707,7 @@ h1 {
   content: "";
   position: absolute;
   inset: 0;
+  will-change: opacity; /* fades on the compositor, without redrawing the photo */
   background: rgba(21, 28, 33, 0.6);
   transition: opacity 0.8s var(--ease);
 }
@@ -716,6 +717,7 @@ h1 {
 /* the frame draws itself round each photo as you scroll it into view, and closes while it is in view */
 .station-frame {
   position: absolute;
+  will-change: transform; /* the outline redraws as you scroll: on its own layer, so only it redraws */
   top: -8px;
   left: -8px;
   width: calc(100% + 16px);
@@ -767,6 +769,8 @@ h1 {
 .wire-run {
   --p: 0;
   position: absolute;
+  /* its own layer: the fill changes every frame, and must not make the photos around it redraw */
+  will-change: transform;
   left: 0;
   right: 0;
   bottom: 22px;
