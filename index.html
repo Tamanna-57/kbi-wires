@@ -102,22 +102,23 @@
               wire and strip that armour underground power and telecom cables.
             </p>
           </div>
+          <!-- Each number rolls into place like a meter as it comes into view (src/main.js) -->
           <dl class="figures">
             <div class="figure">
               <dt>Years in manufacturing</dt>
-              <dd><span data-count="45">45</span>+</dd>
+              <dd><span class="odo">45</span>+</dd>
             </div>
             <div class="figure">
               <dt>Alwar plant opened</dt>
-              <dd>2005</dd>
+              <dd><span class="odo">2005</span></dd>
             </div>
             <div class="figure">
               <dt>New wire and strip line</dt>
-              <dd>2025</dd>
+              <dd><span class="odo">2025</span></dd>
             </div>
             <div class="figure">
               <dt>Cable and steel customers</dt>
-              <dd><span data-count="15">15</span>+</dd>
+              <dd><span class="odo">15</span>+</dd>
             </div>
           </dl>
         </section>
@@ -163,23 +164,11 @@
         <!-- 4. Process: a production line the wire runs through (a real sequence, so it is numbered) -->
         <section class="panel panel-process" id="process" aria-labelledby="process-title">
           <!-- TODO: confirm the stages used at the Alwar plant. Images are 3D renders (tools/renders); swap in plant photos when available -->
-          <!-- On desktop this column stays put while the line runs past it -->
-          <div class="process-side">
-            <header class="panel-head">
-              <h2 id="process-title">From steel coil to cable armour</h2>
-              <p>Six stages under one roof. The wire leaves the zinc bath silver.</p>
-            </header>
-            <!-- The line monitor: the stage the wire has reached; each segment jumps to its stage (filled in by src/main.js) -->
-            <nav class="console" aria-label="Process stages">
-              <p class="console-now" aria-hidden="true">
-                <span class="console-step">Stage <span class="console-n"><span class="console-n-reel"></span></span> of 6</span>
-                <span class="console-name"></span>
-              </p>
-              <ol class="console-steps"></ol>
-            </nav>
-          </div>
+          <header class="panel-head">
+            <h2 id="process-title">From steel coil to cable armour</h2>
+            <p>Six stages under one roof. The wire leaves the zinc bath silver.</p>
+          </header>
           <div class="process-run">
-            <span class="run-glow" aria-hidden="true"></span>
             <ol class="stations">
               <li class="station">
                 <div class="station-shot">
@@ -241,7 +230,7 @@
           </div>
         </section>
 
-        <!-- 5. Customers: one lane per product, running in opposite directions -->
+        <!-- 5. Customers: one column of names per product, running in opposite directions -->
         <section class="panel panel-customers" id="customers" aria-labelledby="customers-title">
           <div class="customers-side">
             <header class="panel-head">
@@ -254,15 +243,17 @@
               <span class="reels-toggle-label">Pause the lists</span>
             </button>
           </div>
-          <!-- Each product's own customers, from the client's lists. The lanes run continuously
-               (src/main.js, customerReels): tape downwards, wire and strip upwards; the ruler ticks
-               down each edge travel with the names. Pointing at a company outlines it in both lanes.
+          <!-- Each product's own customers, from the client's lists. The columns run continuously
+               (src/main.js, customerReels): tape downwards, wire and strip upwards. Pointing at a
+               company turns it blue (in both columns if it takes both) and shows its mark.
                Brand marks come from each company's own website; an initial where none was found -->
           <div class="reels">
+            <span class="reel-badge" aria-hidden="true"></span>
             <div class="reel reel-down">
               <div class="reel-head">
                 <img class="reel-thumb" src="/images/product-tape.jpg" alt="" width="44" height="44" loading="lazy" />
                 <h3 class="reel-title" id="reel-tape">Galvanised steel tape</h3>
+                <svg class="reel-dir" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" /></svg>
               </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-tape">
@@ -286,6 +277,7 @@
               <div class="reel-head">
                 <img class="reel-thumb" src="/images/product-wire.jpg" alt="" width="44" height="44" loading="lazy" />
                 <h3 class="reel-title" id="reel-wire">Galvanised wire and strip</h3>
+                <svg class="reel-dir" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2M3 6l4-4 4 4" /></svg>
               </div>
               <div class="reel-window">
                 <ul class="reel-list" aria-labelledby="reel-wire">
