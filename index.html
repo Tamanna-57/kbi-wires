@@ -13,19 +13,27 @@
     <script>
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("motion");
-        // Opening sequence plays unless the visitor arrives on a section link
-        if (!location.hash) document.documentElement.classList.add("has-intro");
+        // Opening film plays unless the visitor arrives on a section link or has asked to save data
+        var saveData = navigator.connection && navigator.connection.saveData;
+        if (!location.hash && !saveData) document.documentElement.classList.add("has-intro");
       }
     </script>
+    <style>
+      /* until the stylesheet applies, show plain zinc rather than an unstyled page (it is made
+         visible again in src/style.css; the animation is a fallback if the stylesheet never loads) */
+      html { background: #eef0ee; }
+      body { visibility: hidden; animation: kbi-show 0s 3s forwards; }
+      @keyframes kbi-show { to { visibility: visible; } }
+    </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="on-hero">
-    <!-- Opening sequence: the wire winds along a steel core in 3D, then pulls the page in (src/intro.js) -->
+    <!-- Opening sequence: the line in 3D, then the wire pulls the page in (src/intro.js) -->
     <div class="intro">
       <canvas class="intro-canvas" aria-hidden="true"></canvas>
-      <p class="intro-mark" aria-hidden="true">
-        <span>KBI Wires</span>
-        <span>Khandelwal Busar Industries, Alwar</span>
+      <p class="intro-stage" aria-hidden="true">
+        <span class="intro-stage-n"><span>1</span></span>
+        <span class="intro-stage-text"><span>Paid off the supply drum</span></span>
       </p>
       <button class="intro-skip" type="button">Skip intro</button>
     </div>
@@ -43,7 +51,13 @@
           <span>KBI Wires</span>
         </a>
 
-        <nav class="nav" aria-label="Sections">
+        <!-- Phones and tablets: the section links open from this button -->
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span class="menu-toggle-lines" aria-hidden="true"></span>
+          <span class="sr-only">Menu</span>
+        </button>
+
+        <nav class="nav" id="site-nav" aria-label="Sections">
           <ul>
             <li><a href="#about" data-nav>Company</a></li>
             <li><a href="#products" data-nav>Products</a></li>
@@ -53,6 +67,11 @@
             <li><a href="#contact" data-nav>Contact</a></li>
           </ul>
           <span class="nav-indicator" aria-hidden="true"></span>
+          <!-- in the phone menu only: one tap to call -->
+          <p class="nav-call">
+            <span>Call sales</span>
+            <a href="tel:+919999973404">+91 99999 73404</a>
+          </p>
         </nav>
 
         <a class="btn btn-solid header-cta" href="#contact" data-nav>Request a quote</a>
