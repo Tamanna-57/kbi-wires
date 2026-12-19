@@ -101,6 +101,15 @@ const PATH = [
   { id: "land", x: REEL.x, y: REEL.y + REEL.coil0, z: REEL.z, r: 0, s: 1 },
 ];
 
+/* ---------- Where each stage's name points: a spot on the machine, and how far above it the name sits.
+   A name comes up once its spot has crossed `enter` (a fraction of the screen's width, from the left). ---------- */
+export const MARKS = [
+  { at: [DRUM.x, DRUM.y + DRUM.flange, DRUM.zf], up: 0.5, enter: 1 }, // the supply drum's flange
+  { at: [1.42, 1.88, 0.16], up: 0.8, enter: 0.64 }, // a guide roller on the tension stand
+  { at: [4.35, 2.45, 0.12], up: 0.3, enter: 0.64 }, // a roller on the overhead line
+  { at: [7.86, 1.41, 1.09], up: 0.5, enter: 0.85 }, // the coil on the take-up reel, left of centre, just in front of its crown
+];
+
 /* ---------- Small builders ---------- */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -911,9 +920,11 @@ export function createLine(canvas, { small }) {
 
   /* ---------- Camera ---------- */
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
-  const view = { dist: DIST, x0: 0, half: 3 };
+  const view = { dist: DIST, x0: 0, half: 3, w: 1, h: 1 };
   const setSize = (W, H) => {
     renderer.setSize(W, H, false);
+    view.w = W;
+    view.h = H;
     const aspect = W / H;
     camera.aspect = aspect;
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -955,6 +966,7 @@ export function createLine(canvas, { small }) {
     const along = trackAt(vt) / TRACK[TRACK.length - 1];
     camera.position.set(view.x0 + (TRACK[TRACK.length - 1] - view.x0) * along, EYE, view.dist);
     camera.lookAt(camera.position.x, EYE, 0);
+    camera.updateMatrixWorld();
     // the wire runs: rollers turn, the drum pays off, the reel fills
     travel += SPEED * k * dt;
     wireTex.offset.x = -travel / PERIOD;
@@ -986,6 +998,12 @@ export function createLine(canvas, { small }) {
   };
 
   const render = () => renderer.render(scene, camera);
+  // where a point of the line is on screen, in CSS pixels from the top left
+  const onScreen = V(0, 0, 0);
+  const project = (x, y, z) => {
+    onScreen.set(x, y, z).project(camera);
+    return [(onScreen.x + 1) * 0.5 * view.w, (1 - onScreen.y) * 0.5 * view.h];
+  };
   // shaders compiled ahead of the first frame, in parallel where the browser supports it
   const warm = () => {
     tail.visible = true; // hidden until the end, but compiled now
@@ -1010,5 +1028,5 @@ export function createLine(canvas, { small }) {
   setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
   update(0, 0);
 
-  return { update, render, warm, setSize, showTail, dispose, camera, renderer };
+  return { update, render, warm, setSize, showTail, project, dispose, camera, renderer };
 }
