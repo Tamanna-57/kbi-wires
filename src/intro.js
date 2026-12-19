@@ -18,12 +18,16 @@ import { gsap } from "gsap";
 const SCROLL_KEYS = new Set([" ", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "PageDown", "PageUp", "Home", "End"]);
 
 /* The stages, in order along the line; where each name points is MARKS in src/intro-line.js */
-const STAGES = [
+// the names come from the page (.intro-stage-names, edited in /admin), with these as the fallback
+const STAGE_DEFAULTS = [
   "Paid off the supply drum",
   "Tensioned over the guide rollers",
   "Carried along the overhead line",
   "Wound onto the take-up reel",
 ];
+const STAGES = STAGE_DEFAULTS.map(
+  (fallback, i) => document.querySelectorAll(".intro-stage-names li")[i]?.textContent.trim() || fallback,
+);
 const SHOW_MIN = 1.1; // seconds a name stays up before the next one takes over
 const WAIT = 3000; // longest the line may take to load before the page opens without it
 const FAST = 6; // how much faster it runs once skipped

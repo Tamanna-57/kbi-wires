@@ -28,7 +28,73 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - Process frames — a border draws round each stage's image as you scroll, locked to the scroll, and closes while the image is in full view; silver from galvanising on
 - Contact — the enquiry is one sentence the buyer completes (product, size, quantity, city). The size hint changes with the product (for example 2.5 mm for wire) and quantity takes numbers only. Beside the form, a preview of the email fills in as the buyer types and says what is still needed before it is ready to send. The phone number and email each have a Copy button. There is no form backend yet, so "Send enquiry" opens the buyer's email app with the enquiry addressed to alwar@khandelwalbusar.com. On phones the preview is hidden
 - `tools/renders/` — renders the product and process images in 3D (three.js, like the intro). With `npm run dev` running, open `/tools/renders/?scene=tape&w=1600&h=1200` (scenes: `tape`, `wire`, `steel`, `drawing`, `cleaning`, `galvanising`, `testing`, `dispatch`) and save the canvas
+- `admin/`, `src/admin/` — the admin panel (`/admin`); `server/admin.mjs` and `api/admin.js` — its API
+- `content/` — the content build step (`plugin.mjs`, `render.mjs`) and what the admin has saved (`overrides.json`)
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names
+
+## The admin panel
+
+`/admin` is a password-protected editor for the site's text, photos and lists, built on the same
+lines as the MCIL site's. Whoever has the password can change the copy, the figures, the two
+products, the process stages, both customer lists (with logos), the quality checks, the contact
+details, the stage names in the opening film and the search title, and upload photos. Nothing in
+it requires touching the code.
+
+### How editing works
+
+- **The page is the baseline.** The text in `index.html` is the original. What an admin saves is
+  kept separately, per section, in `content/overrides.json`, and laid over that original when
+  the site is built (`content/plugin.mjs`). A section nobody has edited keeps following the code.
+- **Restore original** on any section removes its saved change and brings back exactly what the
+  code has.
+- **Lists are saved whole** (customers, stages, features, checks): add, remove, duplicate and
+  reorder rows, then save.
+- **Each save is a commit.** On Vercel the admin commits `content/overrides.json` (and any
+  uploaded photo, in `public/uploads/`) to the repository as Tamanna Arora. Vercel rebuilds the
+  site from that commit, so a change is live in about a minute; the panel says when it is. Every
+  edit is in the repository's history, so any change can be looked up or undone there.
+- **Visitors get finished pages.** The content is written into the HTML at build time, so the
+  site loads nothing extra and search engines see the edited text.
+
+### Setting it up on Vercel (once)
+
+1. **A password.** In the Vercel project, Settings → Environment Variables, add `ADMIN_PASSWORD`
+   (Production). With no password set, the panel refuses every login rather than being open.
+2. **A GitHub token, so saves can be committed.** On GitHub (signed in as Tamanna-57): Settings →
+   Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+   Repository access: only `Tamanna-57/kbi-wires`. Permissions: **Contents: Read and write** and
+   **Commit statuses: Read-only**. Add it to Vercel as `ADMIN_GITHUB_TOKEN` (Production).
+3. Redeploy (or merge anything), then go to `https://kbi-wires.vercel.app/admin`.
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `ADMIN_PASSWORD` | yes | The shared admin password. Unset, every login is refused. |
+| `ADMIN_GITHUB_TOKEN` | yes, on Vercel | Lets the admin commit saves to the repository. |
+| `ADMIN_SESSION_SECRET` | no | Signs the session cookie. Defaults to the password, so changing the password signs everyone out. |
+| `GITHUB_REPO` | no | Default `Tamanna-57/kbi-wires`. |
+| `GITHUB_BRANCH` | no | Default `main`, the branch Vercel publishes. |
+| `COMMIT_NAME`, `COMMIT_EMAIL` | no | Who the commits are made as. Default Tamanna Arora. |
+
+### Trying it on a laptop
+
+```bash
+echo "ADMIN_PASSWORD=choose-one" > .env.local
+npm run dev        # http://localhost:5173/admin
+```
+
+Without `ADMIN_GITHUB_TOKEN`, saves go to `content/overrides.json` and `public/uploads/` on disk,
+and a reload of the site shows them.
+
+### Making something new editable
+
+1. Mark it in `index.html`: `data-edit="section.key"` for text, `data-edit-attr="src:section.key"`
+   for an attribute, `data-list="section.key"` on a list with a `data-item` row inside it (paths
+   inside a row start with a dot). The markers are explained at the top of `content/render.mjs`.
+2. Describe it in `src/admin/schema.js`. The panel has no hand-written forms; a new
+   `{ type: "text", key: "…", label: "…" }` is all a new box takes.
+
+Photos are resized in the browser before upload (2000 pixels on the long side) and must be JPEG,
+PNG or WebP; logos keep their transparency.
 
 ## Design tokens
 

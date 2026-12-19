@@ -358,7 +358,7 @@ const frames = stations.map((st) => {
 });
 // stages from the zinc bath on are drawn in silver
 const zincFrom = stations.findIndex((st) => st.classList.contains("station-zinc"));
-stations.forEach((st, i) => st.classList.toggle("is-zinc", i >= zincFrom));
+stations.forEach((st, i) => st.classList.toggle("is-zinc", zincFrom >= 0 && i >= zincFrom));
 let thresholds = [];
 let runP = 0;
 let runLen = 0;
@@ -385,8 +385,9 @@ function measureLine(vertical) {
     trace.setAttribute("d", d);
   });
   // the wire turns silver as it leaves the zinc bath, halfway past stage 4
+  // (with no stage marked as the zinc bath in /admin, the wire stays steel the whole way)
   const zinc = document.querySelector(".station-zinc");
-  const zincAt = vertical ? zinc.offsetTop + zinc.offsetHeight / 2 : zinc.offsetLeft + zinc.offsetWidth / 2;
+  const zincAt = !zinc ? len : vertical ? zinc.offsetTop + zinc.offsetHeight / 2 : zinc.offsetLeft + zinc.offsetWidth / 2;
   wireRun.style.setProperty("--zinc-at", `${((zincAt / len) * 100).toFixed(2)}%`);
   setRun(runP);
 }
@@ -601,7 +602,7 @@ window.addEventListener("resize", () => {
 /* ---------- Enquiry: no form backend yet, so it opens the buyer's email app, filled in ---------- */
 const form = document.querySelector(".enquiry");
 const status = form.querySelector(".form-status");
-const SALES_EMAIL = "alwar@khandelwalbusar.com";
+const SALES_EMAIL = form.dataset.email || "alwar@khandelwalbusar.com"; // set from /admin (Contact)
 
 // the blanks in the sentence grow and shrink with what is typed, so the punctuation stays snug
 // measured in the sentence itself, so a blank is exactly as wide as its type (tight spacing, even-width figures)
@@ -629,16 +630,11 @@ document.fonts.ready.then(fitSlots);
 window.addEventListener("resize", fitSlots);
 
 // the size hint follows the product: tape is thickness × width, wire a diameter, strip width × thickness
-const SIZE_HINTS = {
-  "galvanised steel tape": "0.5 × 35 mm",
-  "galvanised wire": "2.5 mm",
-  "galvanised strip": "4 × 0.8 mm",
-  "something else": "size or spec",
-};
+// (each product's hint is on its option, set from /admin)
 const productSel = form.elements.product;
 const sizeInput = form.elements.size;
 productSel.addEventListener("change", () => {
-  sizeInput.placeholder = SIZE_HINTS[productSel.value] || "";
+  sizeInput.placeholder = productSel.selectedOptions[0]?.dataset.hint || "";
   fitSlot(sizeInput);
   fitSelect(productSel);
 });
