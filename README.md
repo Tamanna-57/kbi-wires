@@ -1,4 +1,4 @@
-# KBI Wires — one-page website (first draft)
+# KBI Wires — one-page website (first draft)....
 
 Single-page site for the Alwar steel wire plant. On desktop, scrolling down moves the page sideways through seven sections; the header nav highlights the current section and a thin "wire" under the header is drawn left to right as you go. On tablets, phones and with reduced motion turned on, the sections stack vertically. Until the stylesheet applies, the page shows plain zinc rather than unstyled content. Stacked sections are clipped to the screen width, so cards that slide in from the side never make the page wider than the phone; on touch screens small links (text links, phone, email, Copy) get a finger-sized tap area without changing how they look.
 
