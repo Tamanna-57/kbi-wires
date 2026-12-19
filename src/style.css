@@ -2085,3 +2085,15 @@ html.has-intro .viewport {
     bottom: auto;
   }
 }
+
+/* the way into the content editor (/admin), kept quiet */
+.footer-admin {
+  margin-left: 16px;
+  color: inherit;
+  opacity: 0.6;
+  text-decoration: none;
+}
+.footer-admin:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
