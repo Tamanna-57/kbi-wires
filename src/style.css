@@ -1943,7 +1943,7 @@ a.direct-value:hover {
   margin-bottom: -0.06em;
 }
 
-/* ---------- Opening sequence: a film of the line, then the wire pulls the page in ---------- */
+/* ---------- Opening sequence: the line in 3D, then the wire pulls the page in ---------- */
 .intro {
   display: none;
 }
@@ -1967,36 +1967,15 @@ html.has-intro .panel-hero {
 html.has-intro .viewport {
   overflow-x: clip;
 }
-.intro-video {
+/* the line (src/intro-line.js), faded in once its first frame is drawn */
+.intro-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
-  object-position: 12% 50%; /* eased to the centre as it plays (src/intro.js) */
-}
-/* the free end of the wire, drawn as it runs off the reel */
-.intro-wire {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 3px rgba(27, 33, 38, 0.35));
-}
-.intro-wire path {
-  fill: none;
-  stroke-linecap: round;
-}
-.intro-wire-edge {
-  stroke: #4c5861;
-}
-.intro-wire-body {
-  stroke: #c6ced3;
-}
-.intro-wire-shine {
-  stroke: #f7f9fa;
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* the stage of the line in view, and the skip button: frosted zinc, like the header */
