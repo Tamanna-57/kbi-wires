@@ -36,6 +36,7 @@ html {
 }
 
 body {
+  visibility: visible; /* index.html hides the page until this stylesheet applies */
   margin: 0;
   background: var(--zinc);
   color: var(--graphite);

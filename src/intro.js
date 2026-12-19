@@ -14,15 +14,11 @@ import { gsap } from "gsap";
 
 const SCROLL_KEYS = new Set([" ", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "PageDown", "PageUp", "Home", "End"]);
 
-/* The film's frame, and the line the free end takes off the reel, in the film's own pixels */
+/* The film's frame, and where the free end leaves the reel, in the film's own pixels:
+   on top of the coil, from where it runs straight and level off the right of the screen */
 const FILM = { w: 1280, h: 724 };
-const TAIL = [
-  [645, 311], // on top of the coil
-  [705, 310, 748, 295, 800, 279], // off the top of the coil, up over the far flange
-  [880, 254, 1010, 244, 1180, 240],
-  [1250, 238, 1300, 237, 1360, 236], // and on past the frame's right edge
-];
-const WIRE_W = 6.2; // a touch heavier than the wound wire, so it reads at full screen
+const TAIL = { x: 640, y: 303 };
+const WIRE_W = 13; // bold enough to read as the wire doing the pulling
 
 /* What the film shows, by its own clock (seconds) */
 const STAGES = [
@@ -135,16 +131,15 @@ export function runIntro() {
     const oy = (H - vh * k) / 2;
     const sx = (vw * k) / FILM.w;
     const sy = (vh * k) / FILM.h;
-    const p = (x, y) => `${(ox + x * sx).toFixed(1)} ${(oy + y * sy).toFixed(1)}`;
-    const [from, ...curves] = TAIL;
-    const d = `M${p(...from)}` + curves.map((c) => ` C${p(c[0], c[1])} ${p(c[2], c[3])} ${p(c[4], c[5])}`).join("");
+    const y = (oy + TAIL.y * sy).toFixed(1);
+    const d = `M${(ox + TAIL.x * sx).toFixed(1)} ${y} H${W + 40}`; // straight and level, off the right edge
     const w = WIRE_W * sx;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     strands.forEach((s) => s.setAttribute("d", d));
     // a darker edge, the body, and a line of light along the top: a round, galvanised wire
     gsap.set(strands[0], { attr: { "stroke-width": w } });
-    gsap.set(strands[1], { attr: { "stroke-width": w * 0.62 } });
-    gsap.set(strands[2], { attr: { "stroke-width": w * 0.24 }, y: -w * 0.17 });
+    gsap.set(strands[1], { attr: { "stroke-width": w * 0.7 } });
+    gsap.set(strands[2], { attr: { "stroke-width": w * 0.22 }, y: -w * 0.16 });
     gsap.set(strands, { strokeDasharray: "1 1", strokeDashoffset: 1 });
   };
 
@@ -160,13 +155,13 @@ export function runIntro() {
     out.to([stage, skipBtn], { autoAlpha: 0, duration: 0.3, ease: "power1.out" }, 0);
     if (withWire) {
       drawWire();
-      out.to(strands, { strokeDashoffset: 0, duration: 0.5, ease: "power2.in" }, 0.05);
+      out.to(strands, { strokeDashoffset: 0, duration: 0.35, ease: "power2.in" }, 0.05);
     }
     out
       .addLabel("pull")
-      .to(intro, { x: -W, duration: 1.3 }, "pull")
-      .fromTo(".panel-hero", { x: W }, { x: 0, duration: 1.3, immediateRender: false }, "pull")
-      .call(release, null, "pull+=0.65");
+      .to(intro, { x: -W, duration: 0.8 }, "pull")
+      .fromTo(".panel-hero", { x: W }, { x: 0, duration: 0.8, immediateRender: false }, "pull")
+      .call(release, null, "pull+=0.4");
     if (fast) out.timeScale(3);
   }
 

@@ -18,6 +18,13 @@
         if (!location.hash && !saveData) document.documentElement.classList.add("has-intro");
       }
     </script>
+    <style>
+      /* until the stylesheet applies, show plain zinc rather than an unstyled page (it is made
+         visible again in src/style.css; the animation is a fallback if the stylesheet never loads) */
+      html { background: #eef0ee; }
+      body { visibility: hidden; animation: kbi-show 0s 3s forwards; }
+      @keyframes kbi-show { to { visibility: visible; } }
+    </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="on-hero">
