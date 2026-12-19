@@ -1942,7 +1942,7 @@ a.direct-value:hover {
   margin-bottom: -0.06em;
 }
 
-/* ---------- Opening sequence: wire winds along a steel core in 3D, then pulls the page in ---------- */
+/* ---------- Opening sequence: a film of the line, then the wire pulls the page in ---------- */
 .intro {
   display: none;
 }
@@ -1954,61 +1954,125 @@ html.has-intro .intro {
   position: fixed;
   inset: 0;
   z-index: 60;
-  /* a pool of light behind the reel */
-  background: radial-gradient(ellipse 60% 55% at 50% 46%, #2c3841 0%, var(--mill) 62%, #182026 100%);
+  overflow: hidden;
+  background: var(--zinc);
   cursor: pointer;
   will-change: transform;
 }
 html.has-intro .panel-hero {
   transform: translateX(100vw);
 }
-.intro-canvas {
+/* the hero waits off to the right; clipped, so phones don't widen the page to fit it */
+html.has-intro .viewport {
+  overflow-x: clip;
+}
+.intro-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover;
+  object-position: 12% 50%; /* eased to the centre as it plays (src/intro.js) */
 }
-.intro-mark {
+/* the free end of the wire, drawn as it runs off the reel */
+.intro-wire {
   position: absolute;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  color: var(--mill-text);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px rgba(27, 33, 38, 0.35));
 }
-.intro-mark span:first-child {
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #fff;
+.intro-wire path {
+  fill: none;
+  stroke-linecap: round;
 }
-.intro-mark span:last-child {
-  font-size: var(--t-small);
-  color: rgba(217, 222, 225, 0.6);
+.intro-wire-edge {
+  stroke: #4c5861;
 }
+.intro-wire-body {
+  stroke: #c6ced3;
+}
+.intro-wire-shine {
+  stroke: #f7f9fa;
+}
+
+/* the stage of the line in view, and the skip button: frosted zinc, like the header */
+.intro-stage,
 .intro-skip {
   position: absolute;
-  right: var(--pad-x);
   bottom: var(--pad-y);
-  padding: 8px 2px;
+  min-height: 44px;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--zinc) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  color: var(--graphite);
+  box-shadow: 0 1px 2px rgba(27, 33, 38, 0.08), 0 8px 24px -12px rgba(27, 33, 38, 0.35);
+}
+.intro-stage {
+  left: var(--pad-x);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 2 * var(--pad-x));
+  padding: 6px 20px 6px 6px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  visibility: hidden;
+  opacity: 0;
+}
+.intro-stage-n,
+.intro-stage-text {
+  display: block;
+  overflow: hidden; /* the names roll through these as the film moves on */
+}
+.intro-stage-n {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--graphite);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+  text-align: center;
+}
+.intro-stage-n span,
+.intro-stage-text span {
+  display: block;
+}
+.intro-skip {
+  right: var(--pad-x);
+  padding: 0 18px;
   border: 0;
-  background: none;
   font: inherit;
   font-size: var(--t-small);
-  color: rgba(217, 222, 225, 0.6);
+  font-weight: 500;
   cursor: pointer;
-  box-shadow: inset 0 -1px 0 rgba(217, 222, 225, 0.3);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 .intro-skip:hover,
 .intro-skip:focus-visible {
+  background: var(--graphite);
   color: #fff;
-  box-shadow: inset 0 -1px 0 #fff;
 }
 .intro-skip:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 4px;
+  outline: 2px solid var(--tempered);
+  outline-offset: 3px;
+}
+/* phones: the stage names take the bottom; skip moves to the top corner */
+@media (max-width: 600px) {
+  .intro-stage {
+    font-size: 0.875rem;
+  }
+  .intro-skip {
+    top: max(16px, env(safe-area-inset-top));
+    bottom: auto;
+  }
 }

@@ -13,19 +13,36 @@
     <script>
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("motion");
-        // Opening sequence plays unless the visitor arrives on a section link
-        if (!location.hash) document.documentElement.classList.add("has-intro");
+        // Opening film plays unless the visitor arrives on a section link or has asked to save data
+        var saveData = navigator.connection && navigator.connection.saveData;
+        if (!location.hash && !saveData) document.documentElement.classList.add("has-intro");
       }
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="on-hero">
-    <!-- Opening sequence: the wire winds along a steel core in 3D, then pulls the page in (src/intro.js) -->
+    <!-- Opening sequence: a film of the line, then the wire pulls the page in (src/intro.js) -->
     <div class="intro">
-      <canvas class="intro-canvas" aria-hidden="true"></canvas>
-      <p class="intro-mark" aria-hidden="true">
-        <span>KBI Wires</span>
-        <span>Khandelwal Busar Industries, Alwar</span>
+      <video class="intro-video" muted playsinline preload="none" aria-hidden="true"></video>
+      <script>
+        // Fetch the film only when it will play; phones get a smaller file
+        if (document.documentElement.classList.contains("has-intro")) {
+          var film = document.querySelector(".intro-video");
+          film.muted = true;
+          film.poster = "/video/intro-poster.jpg";
+          film.preload = "auto";
+          film.autoplay = true;
+          film.src = Math.min(screen.width, screen.height) < 700 ? "/video/intro-960.mp4" : "/video/intro-1280.mp4";
+        }
+      </script>
+      <svg class="intro-wire" aria-hidden="true">
+        <path class="intro-wire-edge" pathLength="1" />
+        <path class="intro-wire-body" pathLength="1" />
+        <path class="intro-wire-shine" pathLength="1" />
+      </svg>
+      <p class="intro-stage" aria-hidden="true">
+        <span class="intro-stage-n"><span>1</span></span>
+        <span class="intro-stage-text"><span>Paid off the supply drum</span></span>
       </p>
       <button class="intro-skip" type="button">Skip intro</button>
     </div>

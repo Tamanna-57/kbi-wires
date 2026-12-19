@@ -518,14 +518,18 @@ document.fonts.ready.then(() => {
   });
 
   // Stacked with motion: tablets and phones
+  // the hero starts at the top of the page, so the header is over it until the hero's end
+  // (at the very top the trigger isn't "active" yet, so that can't be the test)
+  const overHero = (self) => setOnHero(self.scroll() < self.end);
   const heroHeaderTrigger = () =>
     ScrollTrigger.create({
       trigger: ".panel-hero",
       start: "top top",
       end: () => `bottom ${HEADER}px`,
-      onToggle: (self) => setOnHero(self.isActive),
+      onUpdate: overHero,
+      onToggle: overHero,
       // also right after measuring, for pages that open (or jump) past the hero
-      onRefresh: (self) => setOnHero(self.isActive),
+      onRefresh: overHero,
     });
 
   mm.add("(max-width: 960px) and (prefers-reduced-motion: no-preference)", () => {
