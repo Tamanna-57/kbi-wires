@@ -10,7 +10,7 @@ if (import.meta.env.DEV) window.ScrollTrigger = ScrollTrigger; // for debugging 
 
 const track = document.querySelector(".track");
 const panels = gsap.utils.toArray(".panel");
-const navLinks = gsap.utils.toArray(".nav a");
+const navLinks = gsap.utils.toArray(".nav li a");
 const indicator = document.querySelector(".nav-indicator");
 const wireFill = document.querySelector(".wire-fill");
 const HEADER = 76;
@@ -22,7 +22,7 @@ const withIntro = document.documentElement.classList.contains("has-intro");
 const introReady = runIntro();
 
 /* ---------- Rolling letters on the nav and the header button ---------- */
-document.querySelectorAll(".nav a, .header-cta").forEach((link) => {
+document.querySelectorAll(".nav li a, .header-cta").forEach((link) => {
   const text = link.textContent.trim();
   const said = document.createElement("span");
   said.className = "sr-only";
@@ -83,6 +83,24 @@ document.querySelectorAll("[data-nav]").forEach((link) => {
     // the address is left as it is: a "#section" in it would skip the opening sequence on the next reload
   });
 });
+
+/* ---------- Phones and tablets: the section links open from a menu button ---------- */
+const menuBtn = document.querySelector(".menu-toggle");
+const menuLabel = menuBtn.querySelector(".sr-only");
+function setMenu(open) {
+  document.documentElement.classList.toggle("menu-open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuLabel.textContent = open ? "Close menu" : "Menu";
+}
+menuBtn.addEventListener("click", () => setMenu(menuBtn.getAttribute("aria-expanded") !== "true"));
+// any link in the header closes it (the page then glides to the section)
+document.querySelectorAll(".site-header [data-nav]").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || menuBtn.getAttribute("aria-expanded") !== "true") return;
+  setMenu(false);
+  menuBtn.focus();
+});
+window.matchMedia("(min-width: 961px)").addEventListener("change", (e) => e.matches && setMenu(false));
 
 /* ---------- Hero intro: the one orchestrated moment ---------- */
 function heroIntro() {
@@ -582,18 +600,21 @@ const status = form.querySelector(".form-status");
 const SALES_EMAIL = "alwar@khandelwalbusar.com";
 
 // the blanks in the sentence grow and shrink with what is typed, so the punctuation stays snug
-const measure = document.createElement("canvas").getContext("2d");
+// measured in the sentence itself, so a blank is exactly as wide as its type (tight spacing, even-width figures)
+const ruler = document.createElement("span");
+ruler.setAttribute("aria-hidden", "true");
+ruler.style.cssText = "position:absolute;left:0;top:0;height:0;overflow:hidden;visibility:hidden;white-space:pre";
+form.querySelector(".enquiry-line").append(ruler);
+const textWidth = (text) => {
+  ruler.textContent = text;
+  return ruler.getBoundingClientRect().width;
+};
 const fitSlot = (input) => {
-  const cs = getComputedStyle(input);
-  measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const text = input.value || input.placeholder;
-  input.style.width = `${Math.ceil(measure.measureText(text).width) + 4}px`;
+  input.style.width = `${Math.ceil(textWidth(input.value || input.placeholder)) + 4}px`;
 };
 // the product choice is as wide as the chosen product, not the longest one
 const fitSelect = (select) => {
-  const cs = getComputedStyle(select);
-  measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  select.style.width = `${Math.ceil(measure.measureText(select.value).width) + 2}px`;
+  select.style.width = `${Math.ceil(textWidth(select.value)) + 2}px`;
 };
 const fitSlots = () => {
   form.querySelectorAll("input.slot").forEach(fitSlot);

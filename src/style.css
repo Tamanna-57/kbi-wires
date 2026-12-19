@@ -267,6 +267,59 @@ a:focus-visible .roll-ch > span {
   font-size: 0.875rem;
 }
 
+.nav-call {
+  display: none;
+}
+
+/* Menu button (phones and tablets): two lines that cross into a close mark */
+.menu-toggle {
+  display: none;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: pointer;
+  transition: box-shadow 0.2s var(--ease);
+}
+.menu-toggle:focus-visible {
+  outline: 2px solid var(--tempered);
+  outline-offset: 2px;
+}
+.menu-toggle-lines,
+.menu-toggle-lines::before {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -8px;
+  background: currentColor;
+  border-radius: 1px;
+  transform: translateY(-3px);
+  transition: transform 0.35s var(--ease);
+}
+.menu-toggle-lines::before {
+  content: "";
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform: translateY(6px);
+}
+.menu-open .menu-toggle {
+  box-shadow: inset 0 0 0 1px var(--graphite);
+}
+.menu-open .menu-toggle-lines {
+  transform: rotate(45deg);
+}
+.menu-open .menu-toggle-lines::before {
+  transform: rotate(-90deg);
+}
+
 /* The drawn wire */
 .wire {
   position: relative;
@@ -540,7 +593,7 @@ h1 {
   line-height: 1;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 0.03em;
 }
 /* digit reels: each column is as wide as its digit; the window reaches a little past it (padding offset by
    negative margins, so nothing moves) and fades at the top and bottom, so rolling digits slide in and out softly */
@@ -1132,8 +1185,10 @@ h1 {
   border: 0;
   border-bottom: 2px solid var(--hairline);
   border-radius: 0;
-  padding: 0 2px;
-  margin: 0 2px;
+  /* no space on the left, so a blank that starts a line lines up with the words above it,
+     and none on the outside, so punctuation sits snug after it */
+  padding: 0 2px 0 0;
+  margin: 0;
   transition: border-color 0.25s var(--ease);
 }
 .slot::placeholder {
@@ -1493,6 +1548,11 @@ a.direct-value:hover {
     border-left: 0;
     border-top: 1px solid var(--hairline);
   }
+  /* cards and frames that move in from the side never make the page wider than the screen */
+  .panel {
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
   .panel-quality,
   .panel-contact {
     border-top: 0;
@@ -1541,6 +1601,10 @@ a.direct-value:hover {
   .station-media {
     aspect-ratio: 16 / 10;
   }
+  /* the drawn frame stands 8px off the photo: keep it inside the right margin */
+  .station-shot {
+    margin-right: 8px;
+  }
   .wire-run {
     left: 0;
     right: auto;
@@ -1566,10 +1630,118 @@ a.direct-value:hover {
 
 @media (max-width: 960px) {
   .header-row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
   }
+  .brand {
+    grid-area: 1 / 1;
+  }
+  .header-cta {
+    grid-area: 1 / 2;
+    padding: 0 14px;
+  }
+  .menu-toggle {
+    display: block;
+    grid-area: 1 / 3;
+  }
+  /* the section links open as a sheet under the header */
   .nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px var(--pad-x) 32px;
+    background: var(--zinc);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.3s var(--ease), transform 0.4s var(--ease), visibility 0s 0.4s;
+  }
+  .menu-open .nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.3s var(--ease), transform 0.4s var(--ease);
+  }
+  .nav ul {
+    flex-direction: column;
+    gap: 0;
+  }
+  .nav li + li {
+    border-top: 1px solid var(--hairline);
+  }
+  .nav a,
+  .menu-open .nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    font-size: 1.625rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--graphite);
+  }
+  /* the section you are in */
+  .nav a[aria-current="true"]::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tempered);
+  }
+  .nav-indicator {
     display: none;
+  }
+  .nav-call {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--graphite);
+    font-size: var(--t-small);
+    color: var(--steel);
+  }
+  .nav .nav-call a,
+  .menu-open .nav .nav-call a {
+    align-self: flex-start;
+    padding: 6px 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--graphite);
+    text-decoration: none;
+  }
+  .menu-open {
+    overflow: hidden;
+  }
+  .on-hero .menu-toggle {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  }
+  /* with the menu open the header is always the light one, even over the hero photo */
+  .menu-open .site-header {
+    background: var(--zinc);
+    color: var(--graphite);
+  }
+  .menu-open .on-hero .header-cta {
+    background: var(--graphite);
+    color: #fff;
+  }
+  .menu-open .on-hero .menu-toggle {
+    box-shadow: inset 0 0 0 1px var(--graphite);
+  }
+  .menu-open .on-hero .wire {
+    background: var(--hairline);
+  }
+  .menu-open .on-hero .wire-fill {
+    background: var(--graphite);
+  }
+  .menu-open .nav .roll-ch > span + span {
+    color: var(--tempered);
   }
   .hero-bg::after {
     background:
@@ -1580,7 +1752,7 @@ a.direct-value:hover {
   }
   .hero-links {
     flex-direction: column;
-    gap: 12px;
+    gap: 18px;
   }
   .about-grid,
   .panel-customers,
@@ -1623,6 +1795,7 @@ a.direct-value:hover {
   .reel-thumb {
     width: 32px;
     height: 32px;
+    margin-left: 5px; /* its outer ring lines up with the page margin */
   }
   .reel-dir {
     rotate: -90deg;
@@ -1673,6 +1846,45 @@ a.direct-value:hover {
   }
   .enquiry-line {
     line-height: 1.6;
+  }
+}
+
+/* the smallest phones: the menu carries "Contact", so the header keeps to the name and the menu */
+@media (max-width: 349px) {
+  .header-row {
+    grid-template-columns: 1fr auto;
+  }
+  .header-cta {
+    display: none;
+  }
+  .menu-toggle {
+    grid-area: 1 / 2;
+  }
+}
+
+/* Touch screens: small links get a finger-sized hit area, without changing how they look */
+@media (pointer: coarse) {
+  .brand,
+  .text-link,
+  .hero-links a,
+  a.direct-value,
+  .copy {
+    position: relative;
+  }
+  .brand::after,
+  .text-link::after,
+  .hero-links a::after,
+  a.direct-value::after,
+  .copy::after {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+  }
+  .hero-links a::after {
+    inset: -9px -4px;
+  }
+  .copy::after {
+    inset: -7px -2px;
   }
 }
 

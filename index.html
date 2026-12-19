@@ -43,7 +43,13 @@
           <span>KBI Wires</span>
         </a>
 
-        <nav class="nav" aria-label="Sections">
+        <!-- Phones and tablets: the section links open from this button -->
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span class="menu-toggle-lines" aria-hidden="true"></span>
+          <span class="sr-only">Menu</span>
+        </button>
+
+        <nav class="nav" id="site-nav" aria-label="Sections">
           <ul>
             <li><a href="#about" data-nav>Company</a></li>
             <li><a href="#products" data-nav>Products</a></li>
@@ -53,6 +59,11 @@
             <li><a href="#contact" data-nav>Contact</a></li>
           </ul>
           <span class="nav-indicator" aria-hidden="true"></span>
+          <!-- in the phone menu only: one tap to call -->
+          <p class="nav-call">
+            <span>Call sales</span>
+            <a href="tel:+919999973404">+91 99999 73404</a>
+          </p>
         </nav>
 
         <a class="btn btn-solid header-cta" href="#contact" data-nav>Request a quote</a>
