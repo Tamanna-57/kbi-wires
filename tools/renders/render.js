@@ -433,30 +433,155 @@ const scenes = {
     look([3.9, 3.9, 7.6], [-0.45, 0.95, 0], 32);
   },
 
-  // 2. Drawing: wire wraps a capstan drum and leaves through a die block
+  // 2. Drawing: the drawn wire is taken up on an "I" spooler. A flanged spool turns on its side between
+  // two pintles; the wire comes straight down from the traverse sheave and is laid on in close wraps,
+  // layer over layer. The top layer is part-way across, so the winding point shows as a small step.
   drawing() {
     studio(true);
-    const paint = M.paint(0x2a343c);
-    const drum = shade(new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.75, 120), paint));
-    drum.position.set(-0.3, 0.375 + 0.25, 0);
-    const base = shade(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.15, 0.25, 120), paint));
-    base.position.set(-0.3, 0.125, 0);
-    const flange = shade(new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.06, 120), paint));
-    flange.position.set(-0.3, 1.03, 0);
-    scene.add(drum, base, flange);
-    const drawn = M.drawn();
-    const turns = 11;
-    const wr = 0.028;
-    const pts = helixPoints({ r: 0.95 + wr, pitch: 0.062, turns, x0: 0.33, axis: "y", steps: 80 }).map((p) => p.add(new THREE.Vector3(-0.3, 0, 0)));
-    // leave tangentially towards the die
-    const last = pts[pts.length - 1];
-    pts.push(new THREE.Vector3(last.x + 0.6, last.y, last.z + 0.05), new THREE.Vector3(1.6, last.y, 0.75), new THREE.Vector3(3.5, last.y, 1.1));
-    scene.add(wireAlong(pts, wr, drawn, 1600));
-    const die = shade(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.5), M.paint(0x343f48)));
-    die.position.set(2.2, last.y, 0.87);
-    die.rotation.y = -0.19;
-    scene.add(die);
-    look([3.8, 3.6, 6.6], [0.55, 0.6, 0.3], 32);
+    const frame = M.paint(0x2a343c);
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb4bcc2, metalness: 0.85, roughness: 0.36 });
+    // freshly drawn wire is bright
+    const drawn = new THREE.MeshStandardMaterial({ color: 0xe4eaee, metalness: 1, roughness: 0.2 });
+
+    const LB = 1.36; // barrel length, flange to flange
+    const RF = 1.0; // flange radius
+    const TF = 0.07; // flange thickness
+    const RP = 0.8; // radius of the wound package
+    const yA = RF + 0.22; // height of the spool's axis
+    const wr = 0.0115; // wire radius
+    const pitch = wr * 2.04;
+
+    const spool = new THREE.Group();
+    spool.position.y = yA;
+    scene.add(spool);
+
+    // the flanges: flat discs with a rolled rim, axis along x
+    const flangeGeo = new THREE.LatheGeometry(
+      [
+        [0.13, -TF / 2],
+        [RF - 0.03, -TF / 2],
+        [RF, -TF / 2 + 0.02],
+        [RF + 0.006, 0],
+        [RF, TF / 2 - 0.02],
+        [RF - 0.03, TF / 2],
+        [0.13, TF / 2],
+      ].map(([r, y]) => new THREE.Vector2(r, y)),
+      160,
+    ).rotateZ(Math.PI / 2);
+    [-1, 1].forEach((s) => {
+      const f = new THREE.Mesh(flangeGeo, steel);
+      f.position.x = s * (LB / 2 + TF / 2);
+      spool.add(f);
+      // a boss in the middle of each flange's outer face
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 64).rotateZ(Math.PI / 2), steel);
+      boss.position.x = s * (LB / 2 + TF + 0.03);
+      spool.add(boss);
+    });
+
+    // the package: a core, the full layer underneath, and the top layer wound as far as the winding point
+    const x0 = -LB / 2 + wr * 1.1;
+    const turnsTop = 39;
+    const xw = x0 + turnsTop * pitch; // where the wire is being laid on now
+    const aEnd = Math.PI * 1.5; // the back of the package, where the wire from above lands
+    const helix = (r, xa, xb, a1, steps = 96) => {
+      const turns = (xb - xa) / pitch;
+      const n = Math.round(turns * steps);
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        const a = a1 - (1 - k) * turns * Math.PI * 2;
+        pts.push(new THREE.Vector3(xa + k * (xb - xa), r * Math.cos(a), r * Math.sin(a)));
+      }
+      return pts;
+    };
+    const rTop = RP - wr;
+    const rUnder = rTop - wr * 1.75;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(rUnder - wr * 0.6, rUnder - wr * 0.6, LB, 160, 1, true).rotateZ(Math.PI / 2), M.paint(0x46525b));
+    spool.add(core);
+    const tube = (pts) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, wr, 8, false), drawn);
+    spool.add(tube(helix(rUnder, xw - 3 * pitch + pitch / 2, LB / 2 - wr * 1.1, 0.4)));
+    const top = helix(rTop, x0, xw, aEnd);
+    spool.add(tube(top));
+    shade(spool);
+
+    // the pintles that hold the spool, in a housing either side; the drive side is the larger
+    const housing = (s, w, h, d) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frame);
+      body.position.y = h / 2 + 0.14;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.05, d + 0.04), M.paint(0x323d46));
+      cap.position.y = h + 0.14 + 0.025;
+      g.add(body, cap);
+      g.position.x = s * (LB / 2 + TF + 0.06 + 0.12 + w / 2);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 48).rotateZ(Math.PI / 2), steel);
+      pin.position.set(-s * (w / 2 + 0.1), yA, 0);
+      g.add(pin);
+      return shade(g);
+    };
+    scene.add(housing(-1, 0.3, yA + 0.22, 0.86), housing(1, 0.46, yA + 0.42, 1.0));
+
+    // the bed under it all
+    const bed = shade(new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.14, 2.3), M.paint(0x222b32)));
+    bed.position.set(0.12, 0.07, -0.28);
+    scene.add(bed);
+
+    // the traverse: a rail across the back on two posts, with the sheave on its carriage over the winding point
+    const rs = 0.15; // sheave radius (to the bottom of its groove)
+    const ys = yA + 1.7; // sheave centre
+    const zs = -RP - rs; // so the wire leaves the sheave straight down to the back of the package
+    const zr = zs - 0.28;
+    const yr = ys + 0.42;
+    const traverse = new THREE.Group();
+    scene.add(traverse);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.1), frame);
+    rail.position.set(0.12, yr, zr);
+    traverse.add(rail);
+    [-1.45, 1.69].forEach((x) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, yr + 0.05 - 0.14, 0.11), frame);
+      post.position.set(x, 0.14 + (yr + 0.05 - 0.14) / 2, zr);
+      traverse.add(post);
+    });
+    const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.18), M.paint(0x323d46));
+    carriage.position.set(xw, yr, zr + 0.06);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.05), frame);
+    arm.position.set(xw + 0.07, ys + 0.2, zr + 0.14);
+    const armOut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, zs - zr - 0.14 + 0.03), frame);
+    armOut.position.set(xw + 0.07, ys, (zr + 0.14 + zs) / 2);
+    traverse.add(carriage, arm, armOut);
+    const sheaveGeo = new THREE.LatheGeometry(
+      [
+        [0.03, -0.035],
+        [rs + 0.035, -0.035],
+        [rs + 0.035, -0.02],
+        [rs, -0.006],
+        [rs, 0.006],
+        [rs + 0.035, 0.02],
+        [rs + 0.035, 0.035],
+        [0.03, 0.035],
+      ].map(([r, y]) => new THREE.Vector2(r, y)),
+      96,
+    ).rotateZ(Math.PI / 2);
+    const sheave = new THREE.Mesh(sheaveGeo, steel);
+    sheave.position.set(xw, ys, zs);
+    traverse.add(sheave);
+    // it takes the light but throws no shadow: its shadow would only fall on the floor off the bed
+    traverse.traverse((m) => m.isMesh && (m.receiveShadow = true));
+
+    // the wire: in from the drawing machine, above and behind, round the sheave and straight down onto the package
+    const rsw = rs + wr;
+    const th = 0.95; // where the wire meets the sheave, measured up from its front
+    const at = (t) => new THREE.Vector3(xw, ys + rsw * Math.sin(t), zs + rsw * Math.cos(t));
+    const inDir = new THREE.Vector3(0, Math.cos(th), -Math.sin(th)); // back along the incoming wire
+    const wire = [at(th).addScaledVector(inDir, 5), at(th).addScaledVector(inDir, 2.5)];
+    for (let i = 0; i <= 16; i++) wire.push(at(th * (1 - i / 16)));
+    const land = top[top.length - 1].clone().add(spool.position);
+    for (let i = 1; i <= 12; i++) wire.push(new THREE.Vector3(xw, THREE.MathUtils.lerp(ys, land.y, i / 12), land.z));
+    const feed = wireAlong(wire, wr, drawn, 1200);
+    feed.castShadow = false; // its shadow would fall off the bed, like the traverse's
+    scene.add(feed);
+
+    contactShadow(1.6, 0.35, 0.1, 0, 1.15, 0.75);
+    look([3.1, 3.4, 8.0], [0.12, 1.5, -0.3], 32);
   },
 
   // 3. Cleaning: strands run over a roller and down into a tank
