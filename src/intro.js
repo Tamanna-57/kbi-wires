@@ -1,14 +1,13 @@
 import { gsap } from "gsap";
 
 /*
-  Opening sequence, in 3D: the production line, built after the reference
-  film (src/intro-line.js). The camera trucks along it as the film's did:
-  the wire is paid off the drum, tensioned over the guide rollers and the
-  dancer, carried along the overhead line and wound onto the take-up reel.
-  Each stage is named in a small box on the machine itself, with a line down
-  to it, and moves with the machine as the camera passes. As the camera
-  settles on the reel, the free end runs off to the right and pulls the page
-  in from the right.
+  Opening sequence, in 3D: the plant's wire drawing line (src/intro-line.js).
+  The camera trucks along it: the rod is paid off its coil, descaled on the
+  bending rollers, drawn down through the dies block after block, and laid
+  into a coil by the coiler. Each stage is named in a small box on the
+  machine itself, with a line down to it, and moves with the machine as the
+  camera passes. As the camera settles on the coil, the free end runs off to
+  the right and pulls the page in from the right.
 
   three.js and the line are loaded only when the sequence plays. Returns a
   promise that resolves when the page is far enough in for the hero
@@ -20,10 +19,10 @@ const SCROLL_KEYS = new Set([" ", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRig
 /* The stages, in order along the line; where each name points is MARKS in src/intro-line.js */
 // the names come from the page (.intro-stage-names, edited in /admin), with these as the fallback
 const STAGE_DEFAULTS = [
-  "Paid off the supply drum",
-  "Tensioned over the guide rollers",
-  "Carried along the overhead line",
-  "Wound onto the take-up reel",
+  "Paid off the rod coil",
+  "Descaled and cleaned",
+  "Drawn down through the dies",
+  "Laid into coils",
 ];
 const STAGES = STAGE_DEFAULTS.map(
   (fallback, i) => document.querySelectorAll(".intro-stage-names li")[i]?.textContent.trim() || fallback,

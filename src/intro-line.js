@@ -3,25 +3,31 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /*
-  The production line of the opening sequence, built in three.js after the
-  reference film: a supply drum on its stand and the control cabinet, the
-  tension stand with its rollers and dancer, the long overhead roller line,
-  the drop bracket, and the take-up reel in its portal. One wire is threaded
-  through all of it and runs: the rollers turn, the drum pays off, the reel
-  fills. The camera trucks along the line as the film's camera did.
+  The opening sequence: the wire drawing line at the Alwar plant, built in
+  three.js after the plant's reference film. Left to right, the way the wire
+  goes:
+
+    1. pay-off: the rod coil on its stand, the mast and arm over it
+    2. descaling: the bending rollers, then the cleaning box
+    3. drawing: the straight-line machine, block after identical block
+       (die box, capstan, dancer)
+    4. coiling: the coiler, whose loops slide out along the arch and drop
+       into a coil on the floor stand
+
+  One wire is threaded through all of it: black rod off the coil, cleaned,
+  then drawn thinner and brighter at every die. The capstans turn, the loops
+  travel, the coil on the floor grows. The camera trucks along the line.
 
   Units are metres. x runs along the line, y is up, z points at the camera.
-  The machines' front plane is z = 0.
 */
 
 /* ---------- Palette: the site's tokens, worked into paint and metal ---------- */
 const C = {
   paint: 0x2b3742, // machine frames: blued graphite
-  sheave: 0x34447a, // rollers and reel flanges: tempered blue worked into steel
+  sheave: 0x34447a, // pulleys, covers, capstan tops: tempered blue worked into steel
   steel: 0xa6afb5,
   steelDark: 0x5e6a72,
   motor: 0x4b5a68,
-  drum: 0x8b949a,
   wire: 0xd2d9dd,
   wall: 0xa3a9a8,
   column: 0x949b9d,
@@ -30,14 +36,14 @@ const C = {
   tempered: 0x2d45a8,
 };
 
-/* ---------- Camera: the film's, measured from its frames ---------- */
+/* ---------- Camera ---------- */
 const EYE = 1.46; // eye height
 const DIST = 4.72; // from the machines' front plane
 const FOV = 38.1; // vertical
-// Where the camera stood every half second of the film (metres along the line)
+// how the camera moves along the line every half second of the film: 0 at the start, the last value at the end
 const TRACK = [0, 0.224, 0.515, 0.84, 1.22, 1.69, 2.26, 2.86, 3.48, 4.05, 4.62, 5.19, 5.76, 6.31, 6.84, 7.3, 7.65, 7.86, 7.98, 8.06, 8.08];
 export const FILM = 10; // the film's length, in its own seconds
-export const RATE = 1.5; // played faster than the film: 6.7 s
+export const RATE = 1.35; // played faster than the film: 7.2 s
 export const HOLD = FILM - 0.3; // the line comes to rest here, as the camera settles
 const SLOW = 0.5; // film seconds it takes to come to rest
 // how fast the line runs, 1 to 0, at a moment of the film
@@ -58,56 +64,52 @@ function trackAt(vt) {
 }
 
 /* ---------- Layout ---------- */
-const SR = 0.17; // roller radius
-const PR = 0.157; // the wire's path radius round a roller (groove bottom plus the wire)
-const WR = 0.011; // wire radius
+const PR = 0.157; // the wire's path radius round a full-size pulley (scaled with it)
+const WR = 0.011; // the finished wire's radius
 const SPEED = 1.25; // wire speed, m/s
+const YW = 1.0; // the wire's height through the descaler and the dies
+const ZW = 0.22; // the line the wire keeps, in front of the machines
 
-const DRUM = { x: -1.86, y: 0.9, zf: 0.3, zb: -0.64, flange: 0.7, coil0: 0.6, coil1: 0.5 };
-// the take-up reel: its axle runs across the line, turned towards the camera on the left
-const REEL = { x: 8.05, y: 0.86, z: 0.75, yaw: 0.35, R: 0.82, L: 1.15, core: 0.3, coil0: 0.48, coil1: 0.66 };
-const TAIL_S = 0.12; // the free end leaves the coil this far right of its middle, along the axle
-const SPOKE0 = 0.2; // where the reel's first spoke sits
-const PORTAL = { x0: 6.6, x1: 8.8, ts: 7.7, rollers: [[6.95, 0], [7.25, -1], [8.15, 0], [8.5, 0]] };
-const BEAM_TOP = 2.1;
-const T_Z = [0.28, 0.19, 0.1]; // the dancer's grooves, in front of the frame
+// 1. pay-off: the rod coil lies on its stand; the rod rises to the pulley at the tip of the arm
+const PAY = { x: -2.35, z: ZW, r: 0.36, R: 0.64, base: 0.05, h0: 0.52, h1: 0.45, take: 0.5 };
+const MAST = { x: -1.45, z: -0.36, top: 2.78 };
+const JIB = { x: PAY.x, y: 2.56, sc: 0.7 };
+const LOW = { x: -1.4, sc: 0.7 };
+// 2. descaling: three bending rollers, the wire weaving over, under, over; then the cleaning box
+const ROLL = { xs: [-0.62, -0.4, -0.18], sc: 0.42, bite: 0.026 };
+const CLEAN = { x0: 0.1, x1: 0.95 };
+// 3. drawing: four identical blocks
+const TOP = 0.88; // the blocks' table
+const BLK = { w: 1.15, d: 0.9 };
+const BLOCKS = [1.9, 3.25, 4.6, 5.95]; // the blocks' centres
+const XC = BLOCKS.map((x) => x + 0.12); // their capstans
+const CAP = { R: 0.3, y0: 0.93, y1: 1.15, turns: 1, rise: 0.1 }; // R: the wire's path round the capstan
+const ZC = ZW - CAP.R; // the capstans' axes, so the wire meets them at the front
+const DIE = { back: 0.5, L: 0.2 }; // the die box: this far before the capstan, this long
+const DAN = { dx: 0.42, z: ZW + 0.12, sc: 0.38 }; // the dancer pulley after each capstan
+const YD = YW + CAP.rise * 0.55; // the wire's height round the dancer
+// 4. coiling: the coiler is turned towards the camera; in its own frame x is the drum's axis
+const COILER = { x: 7.72, z: -0.95, yaw: -0.42, axis: 1.25 };
+const RG = 0.38; // the loops' radius
+const CAGE_L = 2.55; // the floor stand, along the coiler's axis
+const FC = { r: 0.27, R: 0.47, h0: 0.08, h1: 0.48 }; // the coil that forms on it
 
-/* Where the wire runs: rollers it passes, in order. s = +1: it wraps clockwise
-   (seen from the front), -1: anticlockwise. */
-const PATH = [
-  { id: "drum", x: DRUM.x, y: DRUM.y, z: (DRUM.zf + DRUM.zb) / 2, r: DRUM.coil0, s: -1 },
-  { x: 0.8, y: 2.3, z: 0.12, s: 1, n: 14 },
-  { x: 1.08, y: 1.48, z: 0.12, s: -1, n: 14 },
-  { x: 1.42, y: 1.88, z: 0.12, s: 1, n: 14 },
-  { x: 1.75, y: 1.27, z: 0.12, s: -1, n: 14 },
-  { x: 2.05, y: 1.88, z: 0.12, s: 1, n: 14 },
-  // the dancer: down and up between two sets of rollers, a groove further back each time
-  { x: 2.25, y: 0.93, z: T_Z[0], s: -1, n: 14 },
-  { x: 2.8, y: 2.3, z: T_Z[0], s: -1, n: 14 },
-  { x: 2.25, y: 0.93, z: T_Z[1], s: -1, n: 14 },
-  { x: 2.8, y: 2.3, z: T_Z[1], s: -1, n: 14 },
-  { x: 2.25, y: 0.93, z: T_Z[2], s: -1, n: 14 },
-  { x: 2.8, y: 2.3, z: T_Z[2], s: 1, n: 10 },
-  // the overhead line
-  { x: 3.2, y: 2.45, z: 0.08, s: 1, n: 8 },
-  { x: 4.35, y: 2.45, z: 0.08, s: 1, n: 8 },
-  { x: 5.15, y: 2.5, z: 0.1, r: 0.62, s: -1, n: 18, slack: true }, // a slack loop before the drop
-  // down round the drop bracket, back up into the take-up portal
-  { x: 6.036, y: 1.85, z: 0.12, s: 1, n: 14 },
-  { x: 6.35, y: 1.457, z: 0.12, s: -1, n: 16 },
-  { x: 7.25, y: 2.45, z: -0.28, s: 1, n: 12 },
-  // over the traverse sheave and down onto the reel (where it lands is worked out as the coil grows)
-  { x: 7.7, y: 2.62, z: -0.28, r: PR * 1.35, s: 1, n: 16 },
-  { id: "land", x: REEL.x, y: REEL.y + REEL.coil0, z: REEL.z, r: 0, s: 1 },
-];
+const COS = Math.cos(COILER.yaw);
+const SIN = Math.sin(COILER.yaw);
+// a point in the coiler's own frame, in the hall's, seen from above (x, z)
+const fromCoiler = (lx, lz) => ({ x: COILER.x + lx * COS + lz * SIN, y: COILER.z - lx * SIN + lz * COS });
+const CAGE = (({ x, y }) => ({ x, z: y }))(fromCoiler(CAGE_L, 0));
+// the wire goes into the coiler round a guide pulley on its side, then in through the side
+const GUIDE = { ...fromCoiler(0.02, 0.66), r: PR * 0.38, s: 1 };
+const INTO = { ...fromCoiler(-0.1, 0.3), r: 0, s: 1 };
 
 /* ---------- Where each stage's name points: a spot on the machine, and how far above it the name sits.
    A name comes up once its spot has crossed `enter` (a fraction of the screen's width, from the left). ---------- */
 export const MARKS = [
-  { at: [DRUM.x, DRUM.y + DRUM.flange, DRUM.zf], up: 0.5, enter: 1 }, // the supply drum's flange
-  { at: [1.42, 1.88, 0.16], up: 0.8, enter: 0.64 }, // a guide roller on the tension stand
-  { at: [4.35, 2.45, 0.12], up: 0.3, enter: 0.64 }, // a roller on the overhead line
-  { at: [7.86, 1.41, 1.09], up: 0.5, enter: 0.85 }, // the coil on the take-up reel, left of centre, just in front of its crown
+  { at: [PAY.x + 0.45, PAY.base + PAY.h0, PAY.z + 0.4], up: 0.75, enter: 1 }, // the rod coil, on its right, where the rod rises
+  { at: [(CLEAN.x0 + CLEAN.x1) / 2, 1.22, ZW + 0.1], up: 0.5, enter: 0.64 }, // the cleaning box, after the bending rollers
+  { at: [XC[2], CAP.y1 + 0.05, ZW], up: 0.55, enter: 0.9 }, // the third block's capstan
+  { at: [CAGE.x, 0.04 + FC.h1, CAGE.z + FC.R * 0.9], up: 0.55, enter: 0.95 }, // the coil on the floor stand
 ];
 
 /* ---------- Small builders ---------- */
@@ -155,7 +157,7 @@ function canvasTexture(w, h, draw, repeat = [1, 1]) {
   return t;
 }
 
-// The running wire: galvanised, with faint marks along its length so it visibly runs
+// The running wire: faint marks along its length so it visibly runs
 const wireTexture = () =>
   canvasTexture(256, 16, (g, w, h) => {
     g.fillStyle = "#d3d9dc";
@@ -168,8 +170,10 @@ const wireTexture = () =>
     }
   });
 
-// Wire wound on a barrel: turn after turn across its width, each one round
-const coilTexture = (turns) =>
+// Wire wound round a barrel or laid in a coil: turn on turn, each one round
+const BRIGHT = ["#6f7a82", "#e9eef0", "#c3cbd0", "#5f6a72"];
+const BLACK = ["#15191c", "#596269", "#363d43", "#111417"]; // hot-rolled rod, still in its scale
+const coilTexture = (turns, tones = BRIGHT, repeat = [3, 1]) =>
   canvasTexture(
     256,
     512,
@@ -178,10 +182,10 @@ const coilTexture = (turns) =>
       for (let i = 0; i < turns; i++) {
         const y = i * p;
         const grad = g.createLinearGradient(0, y, 0, y + p);
-        grad.addColorStop(0, "#6f7a82");
-        grad.addColorStop(0.35, "#e9eef0");
-        grad.addColorStop(0.55, "#c3cbd0");
-        grad.addColorStop(1, "#5f6a72");
+        grad.addColorStop(0, tones[0]);
+        grad.addColorStop(0.35, tones[1]);
+        grad.addColorStop(0.55, tones[2]);
+        grad.addColorStop(1, tones[3]);
         g.fillStyle = grad;
         g.fillRect(0, y, w, p);
       }
@@ -192,29 +196,30 @@ const coilTexture = (turns) =>
         g.fillRect(Math.random() * w, 0, 3 + Math.random() * 14, h);
       }
     },
-    [3, 1],
+    repeat,
   );
 
-// The side of a coil: the ends of its turns, ring inside ring
-const faceTexture = () =>
+// The top of a coil: the turns seen from above, ring inside ring
+const faceTexture = (base = "#8f9aa1", lines = ["236,241,243", "205,213,218"]) =>
   canvasTexture(512, 512, (g, w) => {
-    g.fillStyle = "#8f9aa1";
+    g.fillStyle = base;
     g.fillRect(0, 0, w, w);
     for (let r = w / 2; r > 0; r -= 4.2) {
       g.beginPath();
       g.arc(w / 2, w / 2, r, 0, Math.PI * 2);
       g.lineWidth = 2.2;
-      g.strokeStyle = `rgba(${Math.random() < 0.5 ? "236,241,243" : "205,213,218"},0.9)`;
+      g.strokeStyle = `rgba(${Math.random() < 0.5 ? lines[0] : lines[1]},0.9)`;
       g.stroke();
     }
   });
 
-/* ---------- The wire's path round its rollers ---------- */
+/* ---------- The wire's path round its pulleys ---------- */
 
-// Tangent from circle a to circle b, each wrapped clockwise (s = 1) or anticlockwise (s = -1)
+// Tangent from circle a to circle b, each wrapped clockwise (s = 1) or anticlockwise (s = -1),
+// in the plane of x and y (the front view) or of x and z (seen from above, with z in y)
 function tangent(a, b) {
-  const ra = a.s * (a.r ?? PR);
-  const rb = b.s * (b.r ?? PR);
+  const ra = a.s * a.r;
+  const rb = b.s * b.r;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const L = Math.hypot(dx, dy);
@@ -231,51 +236,31 @@ function tangent(a, b) {
   ];
 }
 
-// The wire as a dense line of points. Every arc has a fixed number of points,
-// so the line keeps its length in points as the drum and reel change size.
-function wirePoints(path, out) {
-  const tans = [];
-  for (let i = 0; i < path.length - 1; i++) tans.push(tangent(path[i], path[i + 1]));
-  let k = 0;
-  const put = (x, y, z) => {
-    if (!out[k]) out[k] = new THREE.Vector3();
-    out[k++].set(x, y, z);
-  };
-  put(tans[0][0].x, tans[0][0].y, path[0].z);
-  for (let i = 1; i < path.length - 1; i++) {
-    const c = path[i];
-    const r = c.r ?? PR;
-    const pin = tans[i - 1][1];
-    const pout = tans[i][0];
-    const a0 = Math.atan2(pin.y - c.y, pin.x - c.x);
-    let d = Math.atan2(pout.y - c.y, pout.x - c.x) - a0;
-    if (c.s > 0) {
-      while (d > 0) d -= Math.PI * 2;
-      while (d <= -Math.PI * 2) d += Math.PI * 2;
-    } else {
-      while (d < 0) d += Math.PI * 2;
-      while (d >= Math.PI * 2) d -= Math.PI * 2;
-    }
-    for (let j = 0; j <= c.n; j++) {
-      const a = a0 + (d * j) / c.n;
-      put(c.x + r * Math.cos(a), c.y + r * Math.sin(a), c.z);
-    }
+// how far round a circle the wire goes, from where it comes on to where it leaves
+function wrap(c, pin, pout) {
+  const a0 = Math.atan2(pin.y - c.y, pin.x - c.x);
+  let d = Math.atan2(pout.y - c.y, pout.x - c.x) - a0;
+  if (c.s > 0) {
+    while (d > 0) d -= Math.PI * 2;
+    while (d <= -Math.PI * 2) d += Math.PI * 2;
+  } else {
+    while (d < 0) d += Math.PI * 2;
+    while (d >= Math.PI * 2) d -= Math.PI * 2;
   }
-  const last = path[path.length - 1];
-  put(tans[tans.length - 1][1].x, tans[tans.length - 1][1].y, last.z);
-  out.length = k;
-  return out;
+  return [a0, d];
 }
 
 /* A round tube along a line of points; u along it in metres/PERIOD, so a
-   shared texture runs along every wire at the same pace */
+   shared texture runs along every wire at the same pace. Optionally each
+   point has its own radius and shade. */
 const PERIOD = 0.6;
-function tubeGeometry(count, radial) {
+function tubeGeometry(count, radial, shaded = false) {
   const g = new THREE.BufferGeometry();
   const n = count * (radial + 1);
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  if (shaded) g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const idx = [];
   for (let i = 0; i < count - 1; i++)
     for (let j = 0; j < radial; j++) {
@@ -290,11 +275,12 @@ function tubeGeometry(count, radial) {
 const _t = V(0, 0, 0);
 const _n = V(0, 0, 0);
 const _b = V(0, 0, 0);
-function writeTube(g, pts, radius) {
+function writeTube(g, pts, radius, radii = null, shades = null) {
   const radial = g.userData.radial;
   const pos = g.attributes.position.array;
   const nor = g.attributes.normal.array;
   const uv = g.attributes.uv.array;
+  const col = shades && g.attributes.color.array;
   let len = 0;
   _n.set(0, 0, 1);
   for (let i = 0; i < pts.length; i++) {
@@ -306,8 +292,10 @@ function writeTube(g, pts, radius) {
     // carry the normal along (parallel transport), so the tube doesn't twist
     _n.addScaledVector(_t, -_n.dot(_t));
     if (_n.lengthSq() < 1e-6) _n.set(_t.y, -_t.x, 0);
+    if (_n.lengthSq() < 1e-6) _n.set(0, _t.z, -_t.y);
     _n.normalize();
     _b.crossVectors(_t, _n);
+    const r = radii ? radii[i] : radius;
     for (let j = 0; j <= radial; j++) {
       const th = (j / radial) * Math.PI * 2;
       const cx = Math.cos(th);
@@ -316,19 +304,21 @@ function writeTube(g, pts, radius) {
       const ny = _n.y * cx + _b.y * sy;
       const nz = _n.z * cx + _b.z * sy;
       const v = i * (radial + 1) + j;
-      pos[v * 3] = p.x + nx * radius;
-      pos[v * 3 + 1] = p.y + ny * radius;
-      pos[v * 3 + 2] = p.z + nz * radius;
+      pos[v * 3] = p.x + nx * r;
+      pos[v * 3 + 1] = p.y + ny * r;
+      pos[v * 3 + 2] = p.z + nz * r;
       nor[v * 3] = nx;
       nor[v * 3 + 1] = ny;
       nor[v * 3 + 2] = nz;
       uv[v * 2] = len / PERIOD;
       uv[v * 2 + 1] = j / radial;
+      if (col) col[v * 3] = col[v * 3 + 1] = col[v * 3 + 2] = shades[i];
     }
   }
   g.attributes.position.needsUpdate = true;
   g.attributes.normal.needsUpdate = true;
   g.attributes.uv.needsUpdate = true;
+  if (col) g.attributes.color.needsUpdate = true;
   g.computeBoundingSphere();
 }
 function staticTube(pts, radius, radial = 6) {
@@ -336,6 +326,17 @@ function staticTube(pts, radius, radial = 6) {
   writeTube(g, pts, radius);
   return g;
 }
+
+/* What the wire is at each point: rod, descaled, then drawn through each die in turn.
+   Its thickness (times WR) and its shade (linear, multiplying the galvanised grey). */
+const STATE = [
+  { r: 1.75, c: 0.06 }, // hot-rolled rod, black with scale
+  { r: 1.75, c: 0.3 }, // descaled
+  { r: 1.48, c: 0.48 }, // after the first die
+  { r: 1.3, c: 0.64 },
+  { r: 1.14, c: 0.82 },
+  { r: 1.0, c: 1.0 }, // after the last: the finished wire
+];
 
 /* ================================================================== */
 
@@ -359,7 +360,7 @@ export function createLine(canvas, { small }) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c0c1, 0.75));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6);
   sun.position.set(6.5, 11, 7);
-  sun.target.position.set(4, 0, -1);
+  sun.target.position.set(3.5, 0, -1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 6, bottom: -6, near: 2, far: 30 });
@@ -370,26 +371,35 @@ export function createLine(canvas, { small }) {
 
   /* ---------- Materials ---------- */
   const std = (color, roughness, metalness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+  const wireTex = wireTexture();
+  const capTex = coilTexture(14, BRIGHT, [4, 1]);
+  const drumTex = coilTexture(16, BRIGHT, [4, 1]);
+  const rodTex = coilTexture(26, BLACK, [5, 1]);
+  const floorCoilTex = coilTexture(40, BRIGHT, [4, 1]);
+  const faceTex = faceTexture();
+  const rodFaceTex = faceTexture("#2a3035", ["96,104,110", "60,67,72"]);
   const M = {
     paint: std(C.paint, 0.55, 0.3),
     sheave: std(C.sheave, 0.5, 0.25),
     steel: std(C.steel, 0.32, 0.85),
     steelDark: std(C.steelDark, 0.5, 0.6),
     motor: std(C.motor, 0.45, 0.4),
-    drum: std(C.drum, 0.42, 0.75),
     wall: std(C.wall, 0.95, 0),
     column: std(C.column, 0.8, 0.05),
     floor: std(C.floor, 0.62, 0.05),
     lamp: std(C.tempered, 0.4, 0.1, { emissive: C.tempered, emissiveIntensity: 0.6 }),
+    cover: std(0x2e3b58, 0.62, 0.25), // lids, covers and the coiler's face: the blue, kept quiet
+    lining: std(0x222b33, 0.7, 0.3, { side: THREE.BackSide }),
+    wire: std(C.wire, 0.3, 0.9, { map: wireTex }),
+    run: std(C.wire, 0.32, 0.88, { map: wireTex, vertexColors: true }),
+    ring: std(C.wire, 0.3, 0.9),
+    cap: std(0xffffff, 0.34, 0.85, { map: capTex, bumpMap: capTex, bumpScale: 1.2 }),
+    drum: std(0xffffff, 0.34, 0.85, { map: drumTex, bumpMap: drumTex, bumpScale: 1.2 }),
+    rod: std(0xffffff, 0.6, 0.55, { map: rodTex, bumpMap: rodTex, bumpScale: 1.4, side: THREE.DoubleSide }),
+    rodFace: std(0xffffff, 0.62, 0.5, { map: rodFaceTex, bumpMap: rodFaceTex, bumpScale: 0.8 }),
+    coil: std(0xffffff, 0.34, 0.85, { map: floorCoilTex, bumpMap: floorCoilTex, bumpScale: 1.2, side: THREE.DoubleSide }),
+    face: std(0xffffff, 0.4, 0.8, { map: faceTex, bumpMap: faceTex, bumpScale: 0.8 }),
   };
-  const wireTex = wireTexture();
-  M.wire = std(C.wire, 0.3, 0.9, { map: wireTex });
-  const coilTexA = coilTexture(40);
-  const coilTexB = coilTexture(34);
-  M.coilA = std(0xffffff, 0.34, 0.85, { map: coilTexA, bumpMap: coilTexA, bumpScale: 1.2 });
-  M.coilB = std(0xffffff, 0.34, 0.85, { map: coilTexB, bumpMap: coilTexB, bumpScale: 1.2 });
-  const faceTex = faceTexture();
-  M.face = std(0xffffff, 0.4, 0.8, { map: faceTex, bumpMap: faceTex, bumpScale: 0.8 });
 
   /* ---------- Shared shapes ---------- */
   const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -400,15 +410,16 @@ export function createLine(canvas, { small }) {
 
   const bins = new Bins();
   const box = (mat, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => bins.add(mat, BOX, m4(x, y, z, rx, ry, rz, w, h, d));
-  const cylZ = (mat, x, y, z, r, len, g = CYL) => bins.add(mat, g, m4(x, y, z, Math.PI / 2, 0, 0, r, len, r));
-  const cylX = (mat, x, y, z, r, len, g = CYL) => bins.add(mat, g, m4(x, y, z, 0, 0, Math.PI / 2, r, len, r));
-  const cylY = (mat, x, y, z, r, len, g = CYL) => bins.add(mat, g, m4(x, y, z, 0, 0, 0, r, len, r));
+  const cylZ = (mat, x, y, z, r, len, g = CYL, B = bins) => B.add(mat, g, m4(x, y, z, Math.PI / 2, 0, 0, r, len, r));
+  const cylX = (mat, x, y, z, r, len, g = CYL, B = bins) => B.add(mat, g, m4(x, y, z, 0, 0, Math.PI / 2, r, len, r));
+  const cylY = (mat, x, y, z, r, len, g = CYL, B = bins) => B.add(mat, g, m4(x, y, z, 0, 0, 0, r, len, r));
   const bar = (mat, a, b, w, B = bins) => {
     const d = b.clone().sub(a);
     const len = d.length();
     const m = new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), V(w, len, w));
     B.add(mat, BOX, m);
   };
+  const ring = (mat, x, y, z, r, tube, B = bins) => B.add(mat, new THREE.TorusGeometry(r, tube, 8, 48), m4(x, y, z, Math.PI / 2));
 
   /* ---------- The hall ---------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), M.floor);
@@ -426,31 +437,12 @@ export function createLine(canvas, { small }) {
   box(M.column, 5, 6.2, wallZ + 0.2, 60, 0.36, 0.3); // the beam along the wall
   box(M.column, 5, 0.6, wallZ + 0.02, 60, 1.2, 0.06); // a darker band low on the wall
 
-  /* ---------- Machine frames ---------- */
-  const TUBE = 0.1;
-  function frame({ legs, zf, zb, top, shelf }) {
-    const x0 = legs[0];
-    const x1 = legs[legs.length - 1];
-    for (const z of [zf, zb]) {
-      box(M.paint, (x0 + x1) / 2, top - 0.06, z, x1 - x0 + TUBE, 0.12, TUBE);
-      for (const x of legs) {
-        box(M.paint, x, (top - 0.12) / 2, z, TUBE, top - 0.12, TUBE);
-        box(M.paint, x, 0.012, z, 0.24, 0.024, 0.24);
-        if (x > x0) bar(M.paint, V(x - 0.04, top - 0.5, z), V(x - 0.38, top - 0.1, z), 0.06);
-        if (x < x1) bar(M.paint, V(x + 0.04, top - 0.5, z), V(x + 0.38, top - 0.1, z), 0.06);
-      }
-      if (shelf) box(M.paint, (shelf[1] + shelf[2]) / 2, shelf[0], z, shelf[2] - shelf[1], 0.08, TUBE);
-    }
-    for (const x of legs) {
-      box(M.paint, x, top - 0.06, (zf + zb) / 2, TUBE, 0.1, zf - zb);
-      box(M.paint, x, 0.3, (zf + zb) / 2, 0.08, 0.08, zf - zb);
-    }
-  }
-
-  /* ---------- Rollers: every one drawn in two instanced meshes ---------- */
-  const sheaves = []; // { x, y, z, dir, sc }
-  const sheave = (x, y, z, dir = 1, sc = 1, grey = false) => sheaves.push({ x, y, z, dir, sc, grey });
-  // the roller: a grooved rim, a web with five lightening holes, and a steel hub with bolts
+  /* ---------- Pulleys: every one drawn in two instanced meshes ---------- */
+  const sheaves = []; // { x, y, z, dir, sc, grey, q0 }
+  const FLAT = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2); // axle upright
+  const sheave = (x, y, z, dir = 1, sc = 1, grey = false, upright = false) =>
+    sheaves.push({ x, y, z, dir, sc, grey, q0: upright ? FLAT : new THREE.Quaternion() });
+  // the pulley: a grooved rim, a web with five lightening holes, and a steel hub with bolts
   const rim = new THREE.LatheGeometry(
     [
       [0.128, -0.036],
@@ -486,374 +478,334 @@ export function createLine(canvas, { small }) {
   const hubGeo = mergeGeometries(hubParts.map(strip));
   geos.push(rim, web, sheaveBody, hubGeo);
 
-  // mounts
-  const pedestal = (x, y, zf, zb, base = BEAM_TOP) => {
-    // a bearing block either side of the rollers, on a plate, and the axle across
-    const a = zf + 0.075;
-    const b = zb - 0.075;
-    box(M.motor, x, base + 0.015, (a + b) / 2, 0.2, 0.03, a - b + 0.08);
-    for (const z of [a, b]) box(M.motor, x, (base + y + 0.05) / 2, z, 0.15, y + 0.05 - base, 0.07);
-    cylZ(M.steelDark, x, y, (a + b) / 2, 0.022, a - b + 0.1);
-  };
-  const onFront = (x, y, z, back = 0.04) => {
-    cylZ(M.steelDark, x, y, (z + back) / 2, 0.024, z - back + 0.06);
-    box(M.motor, x, y, back - 0.02, 0.12, 0.12, 0.05);
-  };
-
-  /* ---------- Supply drum on its stand ---------- */
-  const drum = new THREE.Group();
-  drum.position.set(DRUM.x, DRUM.y, 0);
-  scene.add(drum);
-  {
-    const b = new Bins();
-    for (const z of [DRUM.zf, DRUM.zb]) {
-      const out = z === DRUM.zf ? 1 : -1;
-      b.add(M.drum, CYL_FINE, m4(0, 0, z, Math.PI / 2, 0, 0, DRUM.flange, 0.03, DRUM.flange));
-      b.add(M.drum, new THREE.TorusGeometry(DRUM.flange - 0.012, 0.022, 8, 64), m4(0, 0, z));
-      b.add(M.drum, CYL, m4(0, 0, z + out * 0.03, Math.PI / 2, 0, 0, 0.19, 0.04, 0.19));
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3;
-        const rr = (0.2 + DRUM.flange - 0.03) / 2;
-        b.add(M.drum, BOX, m4(Math.cos(a) * rr, Math.sin(a) * rr, z + out * 0.03, 0, 0, a, DRUM.flange - 0.23, 0.055, 0.035));
-      }
-    }
-    b.add(M.drum, CYL, m4(0, 0, (DRUM.zf + DRUM.zb) / 2, Math.PI / 2, 0, 0, 0.3, DRUM.zf - DRUM.zb, 0.3));
-    b.build(drum);
-  }
-  const drumCoil = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, DRUM.zf - DRUM.zb - 0.04, 72, 1, true).rotateX(Math.PI / 2), M.coilA);
-  drumCoil.position.z = (DRUM.zf + DRUM.zb) / 2;
-  drumCoil.castShadow = drumCoil.receiveShadow = true;
-  drum.add(drumCoil);
-  geos.push(drumCoil.geometry);
-  // its stand: an A-frame each side, the shaft, the base
-  const aFrame = new THREE.ExtrudeGeometry(
-    new THREE.Shape([new THREE.Vector2(-0.42, 0), new THREE.Vector2(0.42, 0), new THREE.Vector2(0.13, 0.98), new THREE.Vector2(-0.13, 0.98)]),
-    { depth: 0.14, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 },
-  );
-  geos.push(aFrame);
-  const stand = (cx, cy, zf, zb, flange) => {
-    const h = cy - 0.08;
-    bins.add(M.paint, aFrame, m4(cx, 0.08, zf + 0.09, 0, 0, 0, 1, h / 0.98, 1));
-    bins.add(M.paint, aFrame, m4(cx, 0.08, zb - 0.23, 0, 0, 0, 1, h / 0.98, 1));
-    cylZ(M.steel, cx, cy, (zf + zb) / 2, 0.06, zf - zb + 0.62);
-    cylZ(M.steelDark, cx, cy, zf + 0.34, 0.1, 0.07);
-    cylZ(M.steel, cx, cy, zf + 0.4, 0.075, 0.08);
-    box(M.paint, cx, 0.04, (zf + zb) / 2 - 0.07, flange * 2 + 0.2, 0.08, zf - zb + 0.62);
-  };
-  stand(DRUM.x, DRUM.y, DRUM.zf, DRUM.zb, DRUM.flange);
-
-  /* ---------- Control cabinet ---------- */
-  {
-    const x0 = -2.54;
-    const x1 = -0.12;
-    const zf = -1.44;
-    const zb = -2.24;
-    const top = 2.32;
-    const cx = (x0 + x1) / 2;
-    box(M.paint, cx, top / 2 + 0.05, (zf + zb) / 2, x1 - x0, top - 0.1, zf - zb);
-    box(M.steelDark, cx, 0.05, (zf + zb) / 2, x1 - x0 - 0.06, 0.1, zf - zb - 0.06); // plinth
-    // two doors, their seams and handles
-    for (const dx of [x0 + 0.03, cx + 0.01]) box(M.paint, dx + (cx - x0 - 0.05) / 2, top / 2 + 0.06, zf + 0.012, cx - x0 - 0.06, top - 0.24, 0.02);
-    box(M.steelDark, cx, top / 2 + 0.06, zf + 0.004, 0.012, top - 0.24, 0.02);
-    box(M.steel, cx - 0.1, 1.15, zf + 0.04, 0.03, 0.26, 0.03);
-    box(M.steel, cx + 0.1, 1.15, zf + 0.04, 0.03, 0.26, 0.03);
-    // buttons on the side
-    for (let i = 0; i < 3; i++) cylX(i ? M.steel : M.lamp, x1 + 0.015, 1.55 - i * 0.1, zf - 0.2, 0.022, 0.03);
-    // motor on top
-    const my = top + 0.19;
-    const mz = (zf + zb) / 2;
-    const mx = -1.95;
-    cylX(M.motor, mx, my, mz, 0.17, 0.46);
-    for (let i = 0; i < 7; i++) cylX(M.motor, mx - 0.18 + i * 0.06, my, mz, 0.185, 0.018);
-    cylX(M.steelDark, mx + 0.27, my, mz, 0.12, 0.08);
-    cylX(M.steel, mx - 0.28, my, mz, 0.03, 0.1);
-    box(M.motor, mx, top + 0.03, mz, 0.4, 0.06, 0.32);
-    box(M.motor, mx + 0.04, my + 0.17, mz, 0.16, 0.08, 0.14);
-    // stack light
-    const sx = -0.62;
-    cylY(M.steelDark, sx, top + 0.06, zf - 0.25, 0.045, 0.12);
-    cylY(M.steel, sx, top + 0.16, zf - 0.25, 0.05, 0.08);
-    cylY(M.lamp, sx, top + 0.25, zf - 0.25, 0.05, 0.08);
-    cylY(M.steel, sx, top + 0.34, zf - 0.25, 0.05, 0.08);
-    cylY(M.steelDark, sx, top + 0.39, zf - 0.25, 0.04, 0.02);
-  }
-
-  /* ---------- Tension stand and the overhead line: one long frame ---------- */
-  frame({ legs: [0.45, 3.0, 5.85], zf: 0, zb: -0.8, top: BEAM_TOP, shelf: [0.85, 0.45, 5.85] });
-
-  // the entry roller, raised on a stand
-  box(M.paint, 0.8, (BEAM_TOP + 2.3) / 2, 0, 0.08, 2.3 - BEAM_TOP, 0.08);
-  sheave(0.8, 2.3, 0.12, -1);
-  sheave(0.8, 2.3, -0.22, -1);
-  cylZ(M.steelDark, 0.8, 2.3, -0.05, 0.022, 0.42);
-  // posts down to the shelf, carrying the lower rollers
-  for (const x of [1.0, 1.75]) box(M.paint, x, (0.89 + BEAM_TOP - 0.12) / 2, 0, 0.08, BEAM_TOP - 0.12 - 0.89, 0.08);
-  sheave(1.08, 1.48, 0.12, 1);
-  onFront(1.08, 1.48, 0.12);
-  box(M.paint, 1.04, 1.48, 0.03, 0.1, 0.06, 0.04);
-  sheave(1.75, 1.27, 0.12, 1);
-  onFront(1.75, 1.27, 0.12);
-  // rollers hung on the front of the beam
-  for (const x of [1.42, 2.05]) {
-    sheave(x, 1.88, 0.12, -1);
-    onFront(x, 1.88, 0.12);
-    box(M.paint, x, 1.96, 0.06, 0.08, 0.14, 0.03);
-  }
-  // the dancer: three grooves on the shelf, three on the beam
-  for (const z of T_Z) {
-    sheave(2.25, 0.93, z, 1);
-    sheave(2.8, 2.3, z, z === T_Z[2] ? -1 : 1);
-  }
-  cylZ(M.steelDark, 2.25, 0.93, 0.12, 0.022, 0.42);
-  box(M.motor, 2.25, 0.93, 0.0, 0.12, 0.14, 0.1);
-  pedestal(2.8, 2.3, T_Z[0], T_Z[2]);
-  // grey guide pipe with an elbow
-  {
-    const pipe = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([V(1.2, 1.62, -0.22), V(1.2, 2.18, -0.22), V(1.2, 2.34, -0.3), V(1.2, 2.38, -0.5), V(1.2, 2.38, -0.75)]),
-      24,
-      0.06,
-      14,
-    );
-    bins.add(M.steel, pipe, new THREE.Matrix4());
-    cylY(M.steel, 1.2, 1.6, -0.22, 0.075, 0.06);
-    geos.push(pipe);
-  }
-  // the shelf motor
-  {
-    const mx = 1.3;
-    const my = 1.08;
-    const mz = -0.38;
-    cylX(M.motor, mx, my, mz, 0.17, 0.44);
-    for (let i = 0; i < 7; i++) cylX(M.motor, mx - 0.18 + i * 0.06, my, mz, 0.185, 0.018);
-    cylX(M.steelDark, mx + 0.26, my, mz, 0.12, 0.08);
-    cylX(M.steel, mx - 0.27, my, mz, 0.03, 0.1);
-    box(M.motor, mx, 0.92, mz, 0.4, 0.06, 0.3);
-    box(M.motor, mx + 0.04, my + 0.18, mz, 0.15, 0.08, 0.13);
-  }
-  // roller pairs along the top
-  const pair = (x) => {
-    sheave(x, 2.45, 0.08, -1);
-    sheave(x, 2.45, -0.2, -1);
-    pedestal(x, 2.45, 0.08, -0.2);
-  };
-  [1.92, 3.2, 4.35, 5.58].forEach(pair);
-  // the drop bracket at the end of the beam
-  box(M.paint, 6.12, BEAM_TOP - 0.06, -0.06, 0.58, 0.1, 0.1);
-  box(M.paint, 6.2, 1.67, -0.04, 0.56, 0.7, 0.04);
-  box(M.paint, 6.2, 1.98, -0.06, 0.1, 0.16, 0.08);
-  sheave(6.036, 1.85, 0.12, -1);
-  onFront(6.036, 1.85, 0.12, -0.02);
-  sheave(6.35, 1.457, 0.12, 1);
-  onFront(6.35, 1.457, 0.12, -0.02);
-
-  /* ---------- Reels: axle across the line, turned a little towards the camera ---------- */
-  const spinners = []; // { spin, w } turned about their own axle each frame
-  function makeReel({ x, y, z, yaw, R, L, core, coil, coilMat = M.coilB, spokes = 6, stand = true }) {
+  /* ---------- Coils: an outer and an inner face of turns, and the top seen from above ---------- */
+  function makeCoil(parent, x, y, z, r, R, side, top) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
-    g.rotation.y = yaw;
-    scene.add(g);
-    const spin = new THREE.Group();
-    g.add(spin);
-    const b = new Bins();
-    for (const sx of [-L / 2, L / 2]) {
-      b.add(M.sheave, new THREE.TorusGeometry(R - 0.042, 0.042, 10, 80), m4(sx, 0, 0, 0, Math.PI / 2, 0));
-      b.add(M.sheave, CYL, m4(sx, 0, 0, 0, 0, Math.PI / 2, 0.2, 0.1, 0.2));
-      for (let i = 0; i < spokes; i++) {
-        const a = (i / spokes) * Math.PI * 2 + SPOKE0;
-        const rr = (0.19 + R - 0.07) / 2;
-        b.add(M.sheave, BOX, m4(sx, Math.cos(a) * rr, Math.sin(a) * rr, a, 0, 0, 0.065, R - 0.27, 0.085));
-      }
+    parent.add(g);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 1, 72, 1, true).translate(0, 0.5, 0), side);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 48, 1, true).translate(0, 0.5, 0), side);
+    const lid = new THREE.Mesh(new THREE.RingGeometry(r, R, 72, 1).rotateX(-Math.PI / 2), top);
+    for (const m of [outer, inner, lid]) {
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
     }
-    b.add(M.steelDark, CYL, m4(0, 0, 0, 0, 0, Math.PI / 2, core, L, core));
-    b.build(spin);
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, L - 0.07, 72, 1, false).rotateZ(Math.PI / 2), [coilMat, M.face, M.face]);
-    c.scale.set(1, coil, coil);
-    c.castShadow = c.receiveShadow = true;
-    spin.add(c);
-    geos.push(c.geometry);
-    if (stand) {
-      // a pedestal each end carrying the axle, the drive coupling on the left, a base under it all
-      const s = new Bins();
-      for (const sx of [-L / 2 - 0.2, L / 2 + 0.2]) {
-        s.add(M.paint, BOX, m4(sx, -y / 2 + 0.02, 0, 0, 0, 0, 0.16, y - 0.04, 0.42));
-        s.add(M.paint, BOX, m4(sx, 0, 0, 0, 0, 0, 0.22, 0.2, 0.26));
-      }
-      s.add(M.steel, CYL, m4(-0.12, 0, 0, 0, 0, Math.PI / 2, 0.065, L + 0.7, 0.065));
-      s.add(M.steelDark, CYL, m4(-L / 2 - 0.44, 0, 0, 0, 0, Math.PI / 2, 0.11, 0.16, 0.11));
-      s.add(M.paint, BOX, m4(-L / 2 - 0.6, -y + 0.25, 0, 0, 0, 0, 0.26, 0.42, 0.3));
-      s.add(M.steelDark, BOX, m4(0, -y + 0.03, 0, 0, 0, 0, L + 1.3, 0.06, 1.0));
-      s.build(g);
-    }
-    spinners.push({ spin, w: 1.1 / Math.max(coil, 0.3) });
-    return { g, spin, coil: c };
+    return {
+      g,
+      set(h) {
+        outer.scale.y = inner.scale.y = h;
+        lid.position.y = h;
+      },
+    };
   }
 
-  /* ---------- Take-up: the reel in its portal, and the reels behind ---------- */
+  /* ================= 1. Pay-off ================= */
+  const payCoil = makeCoil(scene, PAY.x, PAY.base, PAY.z, PAY.r, PAY.R, M.rod, M.rodFace);
+  payCoil.set(PAY.h0);
+  rodTex.repeat.y = PAY.h0 / 0.022 / 26; // a turn every 22 mm
   {
-    const zf = -0.3;
-    const zb = -0.9;
-    const top = 2.25;
-    const x0 = PORTAL.x0;
-    const x1 = PORTAL.x1;
-    for (const z of [zf, zb]) {
-      box(M.paint, (x0 + x1) / 2, top - 0.07, z, x1 - x0 + 0.14, 0.14, 0.12);
-      for (const x of [x0, x1]) {
-        box(M.paint, x, (top - 0.14) / 2, z, 0.14, top - 0.14, 0.14);
-        box(M.paint, x, 0.015, z, 0.3, 0.03, 0.3);
-        bar(M.paint, V(x + (x === x0 ? 0.05 : -0.05), top - 0.55, z), V(x + (x === x0 ? 0.42 : -0.42), top - 0.13, z), 0.07);
-      }
-    }
-    for (const x of [x0, x1]) box(M.paint, x, top - 0.07, (zf + zb) / 2, 0.14, 0.14, zf - zb);
-    for (const [x, dir] of PORTAL.rollers) {
-      sheave(x, top + 0.2, zf + 0.02, dir);
-      pedestal(x, top + 0.2, zf + 0.02, zf + 0.02, top);
-    }
-    // the traverse sheave, top centre: the wire comes down from it onto the reel
-    sheave(PORTAL.ts, top + 0.37, zf + 0.02, -1, 1.35, true);
-    box(M.steelDark, PORTAL.ts, top + 0.04, zf + 0.02, 0.4, 0.08, 0.26);
-    for (const dx of [-0.12, 0.12]) box(M.steelDark, PORTAL.ts + dx, top + 0.22, zf + 0.02 - 0.08, 0.05, 0.3, 0.03);
-  }
-  const reel = makeReel({ ...REEL, coil: REEL.coil0 });
-  // the reels behind, receding
-  const backReels = [
-    [7.3, -1.55],
-    [6.8, -2.85],
-    [6.3, -4.15],
-  ].map(([x, z]) => makeReel({ x, y: 0.62, z, yaw: REEL.yaw, R: 0.6, L: 0.82, core: 0.22, coil: 0.47 }));
-
-  /* ---------- Beyond the take-up: the next machine ---------- */
-  {
-    const zf = -0.75;
-    const zb = -1.95;
-    const top = 1.95;
-    const x0 = 9.55;
-    const x1 = 11.65;
-    for (const z of [zf, zb]) {
-      box(M.paint, (x0 + x1) / 2, top - 0.06, z, x1 - x0 + 0.1, 0.12, 0.1);
-      box(M.paint, (x0 + x1) / 2, 0.5, z, x1 - x0, 0.08, 0.08);
-      for (const x of [x0, x1]) {
-        box(M.paint, x, top / 2, z, 0.1, top, 0.1);
-        bar(M.paint, V(x + (x === x0 ? 0.04 : -0.04), top - 0.5, z), V(x + (x === x0 ? 0.38 : -0.38), top - 0.1, z), 0.06);
-      }
-    }
-    for (const x of [x0, x1]) box(M.paint, x, top - 0.06, (zf + zb) / 2, 0.1, 0.1, zf - zb);
+    // the stand: a base, upright bars inside the coil, a ring on top
+    cylY(M.paint, PAY.x, PAY.base / 2, PAY.z, PAY.R + 0.16, PAY.base);
     for (let i = 0; i < 6; i++) {
-      sheave(9.85 + i * 0.3, top + 0.18, zf + 0.05, -1, 0.8);
-      pedestal(9.85 + i * 0.3, top + 0.18, zf + 0.05, zf + 0.05, top);
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      cylY(M.steel, PAY.x + Math.cos(a) * 0.29, 0.62, PAY.z + Math.sin(a) * 0.29, 0.016, 1.14, CYL_LOW);
     }
-    const mx = 10.6;
-    const my = top + 0.2;
-    const mz = zb + 0.35;
-    cylX(M.motor, mx, my, mz, 0.17, 0.46);
-    for (let i = 0; i < 7; i++) cylX(M.motor, mx - 0.18 + i * 0.06, my, mz, 0.185, 0.018);
-    cylX(M.steelDark, mx + 0.27, my, mz, 0.12, 0.08);
-    box(M.motor, mx, top + 0.02, mz, 0.4, 0.06, 0.3);
-    box(M.motor, mx + 0.04, my + 0.17, mz, 0.16, 0.08, 0.14);
+    ring(M.paint, PAY.x, 1.19, PAY.z, 0.29, 0.02);
+    // the mast, its foot and brace, and the arm out over the coil
+    box(M.paint, MAST.x, MAST.top / 2, MAST.z, 0.13, MAST.top, 0.13);
+    box(M.paint, MAST.x, 0.02, MAST.z, 0.7, 0.04, 0.7);
+    bar(M.paint, V(MAST.x + 0.3, 0.04, MAST.z), V(MAST.x + 0.04, 0.9, MAST.z), 0.07);
+    bar(M.paint, V(MAST.x - 0.04, MAST.top - 0.05, MAST.z), V(JIB.x, MAST.top - 0.05, ZW), 0.1);
+    bar(M.paint, V(MAST.x - 0.04, MAST.top - 0.7, MAST.z), V(MAST.x - 0.55, MAST.top - 0.1, MAST.z + 0.3), 0.06);
+    box(M.paint, JIB.x, (JIB.y + MAST.top - 0.05) / 2, ZW - 0.07, 0.08, MAST.top - 0.05 - JIB.y + 0.04, 0.04);
+    cylZ(M.steelDark, JIB.x, JIB.y, ZW - 0.03, 0.022, 0.12);
+    sheave(JIB.x, JIB.y, ZW, -1, JIB.sc);
+    // the guide pulley low on the mast, on an arm out to the wire's line
+    const ly = YW + PR * LOW.sc;
+    box(M.paint, MAST.x, ly, (MAST.z + ZW) / 2 - 0.03, 0.09, 0.09, ZW - MAST.z - 0.06);
+    cylZ(M.steelDark, LOW.x, ly, ZW - 0.04, 0.022, 0.1);
+    sheave(LOW.x, ly, ZW, 1, LOW.sc);
+    // more rod coils waiting their turn, further back
+    for (const [x, z, h] of [
+      [-3.55, -1.5, 0.46],
+      [-0.75, -2.15, 0.5],
+    ]) {
+      box(M.motor, x, 0.04, z, 1.5, 0.08, 1.5);
+      makeCoil(scene, x, 0.08, z, PAY.r, PAY.R, M.rod, M.rodFace).set(h);
+    }
   }
-  makeReel({ x: 10.55, y: 0.66, z: -1.35, yaw: REEL.yaw, R: 0.62, L: 0.95, core: 0.24, coil: 0.5, coilMat: M.coilA });
-  // a big spoked flange at the edge, turned towards the camera
+
+  /* ================= 2. Descaling ================= */
+  const rr = PR * ROLL.sc;
   {
+    // the bending rollers on their upright plate, the hand wheel that sets them
+    const x0 = ROLL.xs[0] - 0.12;
+    const x1 = ROLL.xs[2] + 0.12;
+    const cx = (x0 + x1) / 2;
+    box(M.paint, cx, 0.39, ZW - 0.2, x1 - x0, 0.78, 0.5);
+    box(M.paint, cx, 1.0, ZW - 0.07, x1 - x0, 0.46, 0.06);
+    box(M.steelDark, cx, 0.8, ZW - 0.07, x1 - x0 + 0.02, 0.04, 0.1);
+    ROLL.xs.forEach((x, i) => {
+      const y = i === 1 ? YW + rr - ROLL.bite : YW - rr + ROLL.bite;
+      sheave(x, y, ZW, i === 1 ? 1 : -1, ROLL.sc, true);
+      cylZ(M.steelDark, x, y, ZW - 0.04, 0.018, 0.08);
+    });
+    box(M.steelDark, ROLL.xs[1], 1.18, ZW - 0.02, 0.12, 0.1, 0.1); // the slide the middle roller sits in
+    cylY(M.steel, ROLL.xs[1], 1.31, ZW - 0.02, 0.016, 0.2);
+    ring(M.steel, ROLL.xs[1], 1.41, ZW - 0.02, 0.1, 0.012);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      bar(M.steel, V(ROLL.xs[1], 1.41, ZW - 0.02), V(ROLL.xs[1] + Math.cos(a) * 0.1, 1.41, ZW - 0.02 + Math.sin(a) * 0.1), 0.012);
+    }
+    // two upright rollers either side of the wire, straightening it the other way
+    const vx = ROLL.xs[2] + 0.14;
+    const vr = PR * 0.34;
+    sheave(vx, YW, ZW + vr + WR * 1.75, -1, 0.34, true, true);
+    sheave(vx, YW, ZW - vr - WR * 1.75, 1, 0.34, true, true);
+    box(M.steelDark, vx, YW - 0.06, ZW, 0.14, 0.04, 0.3);
+
+    // the cleaning box: a covered cabinet the wire runs straight through
+    const bx = (CLEAN.x0 + CLEAN.x1) / 2;
+    const bw = CLEAN.x1 - CLEAN.x0;
+    box(M.paint, bx, 0.43, ZW - 0.12, bw, 0.86, 0.72);
+    box(M.cover, bx, 1.04, ZW - 0.12, bw, 0.36, 0.72); // the cover
+    box(M.sheave, bx + 0.12, 0.44, ZW + 0.245, 0.46, 0.5, 0.02); // the door
+    box(M.steel, bx + 0.31, 0.44, ZW + 0.26, 0.025, 0.2, 0.025);
+    box(M.steel, bx, 1.16, ZW + 0.25, 0.4, 0.025, 0.03); // the cover's handle
+    box(M.steelDark, bx - 0.3, 0.64, ZW + 0.245, 0.2, 0.12, 0.012); // the switch plate
+    cylZ(M.lamp, bx - 0.35, 0.64, ZW + 0.255, 0.02, 0.02);
+    cylZ(M.steel, bx - 0.27, 0.64, ZW + 0.255, 0.02, 0.02);
+    for (const x of [CLEAN.x0, CLEAN.x1]) cylX(M.steel, x, YW, ZW, 0.03, 0.06); // where the wire goes in and out
+  }
+
+  /* ================= 3. Drawing: identical blocks ================= */
+  const drums = []; // capstans, turned about their upright axles
+  const capGeo = new THREE.CylinderGeometry(CAP.R - 0.013, CAP.R - 0.013, CAP.y1 - CAP.y0, 64, 1, true);
+  geos.push(capGeo);
+  const LID = { L: 0.66, lean: 0.24 };
+  function block(xb, dz) {
+    const xc = xb + 0.12;
+    const zf = ZW + 0.2 + dz; // the cabinet's front
+    const zb = zf - BLK.d;
+    const zm = (zf + zb) / 2;
+    const zc = ZC + dz;
+    const zw = ZW + dz;
+    // the cabinet, its plinth, door and switches
+    box(M.steelDark, xb, 0.03, zm, BLK.w - 0.06, 0.06, BLK.d - 0.06);
+    box(M.paint, xb, (TOP + 0.06) / 2, zm, BLK.w, TOP - 0.06, BLK.d);
+    box(M.sheave, xb + 0.2, 0.42, zf + 0.011, 0.5, 0.5, 0.02);
+    box(M.steel, xb + 0.42, 0.42, zf + 0.03, 0.025, 0.18, 0.025);
+    box(M.steelDark, xb - 0.3, 0.66, zf + 0.008, 0.3, 0.14, 0.014);
+    cylZ(M.lamp, xb - 0.38, 0.66, zf + 0.02, 0.02, 0.02);
+    cylZ(M.steel, xb - 0.3, 0.66, zf + 0.02, 0.02, 0.02);
+    cylZ(M.steel, xb - 0.22, 0.66, zf + 0.02, 0.02, 0.02);
+    // the lid, open: hinged at the back and leaning back past upright
+    const { L, lean } = LID;
+    box(M.cover, xb, TOP + (Math.cos(lean) * L) / 2, zb + 0.02 - (Math.sin(lean) * L) / 2, BLK.w - 0.04, L, 0.025, -lean);
+    for (const sx of [-1, 1]) bar(M.steel, V(xb + sx * 0.5, TOP, zb + 0.2), V(xb + sx * 0.5, TOP + Math.cos(lean) * 0.45, zb + 0.03 - Math.sin(lean) * 0.45), 0.016);
+    // the gearbox the capstan stands on
+    cylY(M.motor, xc, TOP + 0.012, zc, 0.22, 0.024);
+    // the die box: the wire goes in at the left and out through the die
+    const xd = xc - DIE.back;
+    box(M.steelDark, xd + DIE.L / 2, TOP + 0.09, zw, DIE.L, 0.18, 0.16);
+    box(M.steel, xd + DIE.L / 2, TOP + 0.186, zw - 0.01, DIE.L + 0.02, 0.012, 0.18, 0.12);
+    cylX(M.steel, xd + DIE.L + 0.02, YW, zw, 0.032, 0.04);
+    cylX(M.steel, xd - 0.012, YW, zw, 0.022, 0.024);
+    // the dancer: a pulley on a sprung post
+    const xq = xc + DAN.dx;
+    const zq = DAN.z + dz;
+    box(M.motor, xq, TOP + 0.04, zq - 0.02, 0.1, 0.08, 0.12);
+    cylY(M.steel, xq, (TOP + 0.08 + YD - 0.02) / 2, zq, 0.013, YD - 0.02 - TOP - 0.08);
+    for (let i = 0; i < 4; i++) bins.add(M.steelDark, new THREE.TorusGeometry(0.024, 0.005, 6, 14), m4(xq, TOP + 0.1 + i * 0.018, zq, Math.PI / 2));
+    sheave(xq, YD, zq, 1, DAN.sc, false, true);
+    // the capstan: a barrel of wire turns between a steel flange and a blue top, on an upright axle
     const g = new THREE.Group();
-    g.position.set(11.0, 0.8, 0.25);
-    g.rotation.y = -0.55;
+    g.position.set(xc, 0, zc);
     scene.add(g);
-    const spin = new THREE.Group();
-    g.add(spin);
     const b = new Bins();
-    b.add(M.sheave, new THREE.TorusGeometry(0.72, 0.048, 10, 80), m4(0, 0, 0));
-    b.add(M.sheave, CYL, m4(0, 0, 0, Math.PI / 2, 0, 0, 0.18, 0.14, 0.18));
+    b.add(M.steelDark, CYL_FINE, m4(0, CAP.y0 - 0.015, 0, 0, 0, 0, CAP.R + 0.035, 0.03, CAP.R + 0.035));
+    b.add(M.sheave, CYL_FINE, m4(0, CAP.y1 + 0.02, 0, 0, 0, 0, CAP.R + 0.045, 0.04, CAP.R + 0.045));
+    b.add(M.sheave, new THREE.TorusGeometry(CAP.R + 0.03, 0.016, 8, 64), m4(0, CAP.y1 + 0.04, 0, Math.PI / 2));
+    b.add(M.steel, CYL, m4(0, CAP.y1 + 0.065, 0, 0, 0, 0, 0.07, 0.05, 0.07));
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      b.add(M.sheave, BOX, m4(Math.cos(a) * 0.19, CAP.y1 + 0.05, Math.sin(a) * 0.19, 0, -a, 0, 0.2, 0.024, 0.035));
+    }
+    b.build(g);
+    const barrel = new THREE.Mesh(capGeo, M.cap);
+    barrel.position.y = (CAP.y0 + CAP.y1) / 2;
+    barrel.castShadow = barrel.receiveShadow = true;
+    g.add(barrel);
+    drums.push(g);
+  }
+  BLOCKS.forEach((xb) => block(xb, 0));
+  // a second line behind, the same machine again
+  const BACK = -3.5;
+  for (let i = 0; i < 8; i++) block(-1.05 + i * 1.35, BACK);
+
+  /* ================= 4. Coiling ================= */
+  const coiler = new THREE.Group();
+  coiler.position.set(COILER.x, 0, COILER.z);
+  coiler.rotation.y = COILER.yaw;
+  scene.add(coiler);
+  const cb = new Bins();
+  const cbox = (mat, x, y, z, w, h, d) => cb.add(mat, BOX, m4(x, y, z, 0, 0, 0, w, h, d));
+  const AY = COILER.axis;
+  // the cabinet; its face, with the round opening the drum sits in, faces along x
+  cbox(M.paint, -0.15, 1.025, 0, 0.7, 2.05, 1.1);
+  cbox(M.paint, 0.35, 0.35, 0, 0.3, 0.7, 1.1);
+  {
+    const s = new THREE.Shape();
+    s.moveTo(-0.55, 0.7);
+    s.lineTo(0.55, 0.7);
+    s.lineTo(0.55, 2.05);
+    s.lineTo(-0.55, 2.05);
+    s.closePath();
+    s.holes.push(new THREE.Path().absarc(0, AY, 0.47, 0, Math.PI * 2, true));
+    const face = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 48 }).rotateY(Math.PI / 2);
+    cb.add(M.cover, face, m4(0.47, 0, 0));
+    geos.push(face);
+  }
+  cbox(M.cover, 0.335, 2.03, 0, 0.27, 0.04, 1.1);
+  cbox(M.cover, 0.335, 1.375, 0.54, 0.27, 1.35, 0.02);
+  cbox(M.cover, 0.335, 1.375, -0.54, 0.27, 1.35, 0.02);
+  cbox(M.steel, 0.51, 1.9, 0.38, 0.03, 0.025, 0.16); // handles
+  cbox(M.steel, 0.51, 0.55, 0.38, 0.03, 0.025, 0.16);
+  cbox(M.steelDark, 0.502, 0.4, 0, 0.012, 0.36, 0.7); // the lower panel
+  cbox(M.steelDark, -0.15, 1.42, 0.556, 0.34, 0.24, 0.012); // switches on the side
+  cylZ(M.lamp, -0.24, 1.42, 0.565, 0.022, 0.02, CYL, cb);
+  cylZ(M.steel, -0.15, 1.42, 0.565, 0.022, 0.02, CYL, cb);
+  cylZ(M.steel, -0.06, 1.42, 0.565, 0.022, 0.02, CYL, cb);
+  const lining = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.3, 48, 1, true).rotateZ(Math.PI / 2), M.lining);
+  lining.position.set(0.35, AY, 0);
+  coiler.add(lining);
+  // the drum in the opening, turning: the wire is wound on it, and its loops are pushed off the front
+  const drumSpin = new THREE.Group();
+  drumSpin.position.set(0, AY, 0);
+  coiler.add(drumSpin);
+  {
+    const b = new Bins();
+    cylX(M.steelDark, 0.215, 0, 0, 0.44, 0.03, CYL_FINE, b);
+    cylX(M.steel, 0.4, 0, 0, 0.075, 0.36, CYL, b);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      b.add(M.sheave, BOX, m4(Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0, 0, 0, a, 0.55, 0.09, 0.07));
+      b.add(M.sheave, BOX, m4(0.235, Math.cos(a) * 0.39, Math.sin(a) * 0.39, a, 0, 0, 0.02, 0.09, 0.05));
     }
-    b.build(spin);
-    const s = new Bins();
-    s.add(M.steel, CYL, m4(0, 0, -0.2, Math.PI / 2, 0, 0, 0.07, 0.5, 0.07));
-    s.add(M.paint, BOX, m4(0, -0.4, -0.42, 0, 0, 0, 0.3, 0.8, 0.12));
-    s.add(M.paint, BOX, m4(0, -0.77, -0.42, 0, 0, 0, 0.6, 0.06, 0.4));
-    s.build(g);
-    spinners.push({ spin, w: -0.9, axis: "z" });
+    b.build(drumSpin);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.24, 64, 1, true).rotateZ(Math.PI / 2), M.drum);
+    barrel.position.x = 0.34;
+    barrel.castShadow = barrel.receiveShadow = true;
+    drumSpin.add(barrel);
   }
 
-  /* ---------- Cage coilers behind the line ---------- */
-  for (const x of [4.3, 5.55]) {
-    const g = new THREE.Group();
-    g.position.set(x, 0.62, -2.1);
-    scene.add(g);
-    const spin = new THREE.Group();
-    g.add(spin);
-    const b = new Bins();
-    const r = 0.46;
-    const len = 1.05;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      b.add(M.steel, CYL_LOW, m4(0, Math.cos(a) * r, Math.sin(a) * r, 0, 0, Math.PI / 2, 0.013, len, 0.013));
-    }
-    for (const sx of [-len / 2, 0, len / 2]) b.add(M.steel, new THREE.TorusGeometry(r, 0.022, 8, 48), m4(sx, 0, 0, 0, Math.PI / 2, 0));
-    b.build(spin);
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.07, r - 0.07, len * 0.8, 48).rotateZ(Math.PI / 2), [M.coilA, M.face, M.face]);
-    c.castShadow = true;
-    spin.add(c);
-    geos.push(c.geometry);
-    const s = new Bins();
-    for (const sx of [-len / 2 - 0.12, len / 2 + 0.12]) s.add(M.paint, BOX, m4(sx, -0.31, 0, 0, 0, 0, 0.1, 0.62, 0.3));
-    s.add(M.steel, CYL, m4(0, 0, 0, 0, 0, Math.PI / 2, 0.04, len + 0.36, 0.04));
-    s.build(g);
-    spinners.push({ spin, w: 1.4, axis: "x" });
-  }
-
-  /* ---------- Background line ---------- */
+  // the arch the loops slide along: out of the drum's centre, up and over, down into the floor stand
+  const archCurve = new THREE.CatmullRomCurve3([V(0.5, AY, 0), V(0.8, AY + 0.13, 0), V(1.26, AY + 0.48, 0), V(1.82, AY + 0.6, 0), V(2.3, AY + 0.4, 0), V(2.535, AY - 0.02, 0), V(CAGE_L, 1.02, 0)]);
+  archCurve.curveType = "centripetal";
   {
-    const z = -7.6;
-    const legs = [6.5, 9.5, 12.5, 15.5];
-    for (const x of legs) {
-      box(M.paint, x, 0.85, z, 0.1, 1.7, 0.1);
-      box(M.paint, x, 0.85, z - 0.7, 0.1, 1.7, 0.1);
-      box(M.paint, x, 1.66, z - 0.35, 0.1, 0.1, 0.7);
+    const top = archCurve.getSpacedPoints(60);
+    const low = top.map((p, i) => {
+      const t = archCurve.getTangentAt(i / 60);
+      return V(p.x + t.y * 0.16, p.y - t.x * 0.16, 0); // offset inwards, under the curve
+    });
+    low[0].set(0.5, AY - 0.12, 0);
+    low[60].set(CAGE_L - 0.2, 1.04, 0);
+    const lowCurve = new THREE.CatmullRomCurve3(low);
+    for (const [curve, r] of [
+      [archCurve, 0.018],
+      [lowCurve, 0.015],
+    ]) {
+      const g = new THREE.TubeGeometry(curve, 90, r, 8);
+      cb.add(M.paint, g, new THREE.Matrix4());
+      geos.push(g);
     }
-    box(M.paint, 11, 1.68, z, 9.1, 0.12, 0.1);
-    box(M.paint, 11, 1.68, z - 0.7, 9.1, 0.12, 0.1);
-    for (let x = 7; x < 15.5; x += 0.95) {
-      sheave(x, 1.92, z + 0.04, -1, 0.8);
-      box(M.motor, x, 1.79, z + 0.04, 0.1, 0.1, 0.14);
+    // the web between them, zigzag
+    for (let i = 0; i < 60; i += 4) {
+      bar(M.paint, top[i], low[i + 2], 0.022, cb);
+      bar(M.paint, low[i + 2], top[i + 4], 0.022, cb);
     }
   }
+  // the floor stand the coil forms on: a base and a ring of upright bars
+  cylY(M.paint, CAGE_L, 0.02, 0, 0.64, 0.04, CYL_FINE, cb);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    cylY(M.steel, CAGE_L + Math.cos(a) * 0.21, 0.54, Math.sin(a) * 0.21, 0.012, 1.0, CYL_LOW, cb);
+  }
+  ring(M.paint, CAGE_L, 1.04, 0, 0.21, 0.016, cb);
+  cb.build(coiler);
+  const floorCoil = makeCoil(coiler, CAGE_L, 0.04, 0, FC.r, FC.R, M.coil, M.face);
 
-  /* ---------- Static wires: other strands along the line ---------- */
-  const wires = new Bins();
-  const strand = (pts, r = WR * 0.85) => wires.add(M.wire, staticTube(pts.map((p) => V(...p)), r), new THREE.Matrix4());
-  const backTop = (i) => {
-    const r = backReels[i].g.position;
-    return [r.x + 0.05, 0.62 + 0.47, r.z];
+  // the path the loops' centres follow, sampled by length: off the drum, the arch, then straight down the stand
+  const loopPath = (() => {
+    const pts = [V(0.22, AY, 0), ...archCurve.getSpacedPoints(160), V(CAGE_L, 0, 0)];
+    const L = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    return { pts, L, total: L[L.length - 1] };
+  })();
+  const _lp = V(0, 0, 0);
+  const _lt = V(0, 0, 0);
+  const loopAt = (l) => {
+    const { pts, L } = loopPath;
+    let lo = 0;
+    let hi = L.length - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (L[m] <= l) lo = m;
+      else hi = m;
+    }
+    const u = (l - L[lo]) / (L[hi] - L[lo] || 1);
+    _lp.lerpVectors(pts[lo], pts[hi], u);
+    _lt.subVectors(pts[hi], pts[lo]).normalize();
   };
-  // over the back rollers of the top pairs, then down to the first reel behind
-  strand([
-    [-0.5, 1.2, -2.3],
-    [0.68, 2.39, -0.22],
-    [0.8, 2.3 + PR, -0.22],
-    [1.92, 2.45 + PR, -0.2],
-    [5.6, 2.45 + PR, -0.2],
-    [6.2, 2.3, -0.7],
-    backTop(0),
-  ]);
-  // a single strand and a bundle running low and level, then back to the other reels
-  strand([[1.75, 1.27 - PR, -0.3], [6.4, 1.27 - PR, -0.3], backTop(1)]);
-  for (let k = 0; k < 3; k++)
-    strand([
-      [2.25, 0.93 - PR + 0.025 * k, -0.3 - 0.1 * k],
-      [6.3, 0.93 - PR + 0.025 * k, -0.3 - 0.1 * k],
-      backTop(k === 2 ? 2 : 1),
-    ]);
-  // the background line's wires, along its rollers and low over the floor
-  strand([[6.2, 1.92 + 0.8 * PR, -7.56], [17, 1.92 + 0.8 * PR, -7.56]]);
-  for (let k = 0; k < 4; k++) strand([[-4, 0.42 + 0.03 * k, -3.2 - 0.18 * k], [16, 0.42 + 0.03 * k, -3.2 - 0.18 * k]]);
+  const NL = 12; // loops on the way
+  // no two loops alike: a little bigger or smaller, a little askew
+  const jitter = Array.from({ length: NL }, (_, k) => ({
+    s: 0.93 + ((k * 37) % 11) / 90,
+    q: new THREE.Quaternion().setFromEuler(new THREE.Euler((((k * 53) % 13) / 13 - 0.5) * 0.3, (((k * 29) % 7) / 7 - 0.5) * 0.24, 0)),
+  }));
+  const loopGeo = new THREE.TorusGeometry(RG, WR * 1.05, 6, 56);
+  geos.push(loopGeo);
+  const loops = new THREE.InstancedMesh(loopGeo, M.ring, NL);
+  loops.castShadow = true;
+  loops.frustumCulled = false;
+  coiler.add(loops);
+  const ZAX = V(0, 0, 1);
+  const _lq = new THREE.Quaternion();
+  const _lm = new THREE.Matrix4();
+  const _ls = V(1, 1, 1);
+  const _down = V(0, 0, 0);
+  const HANG = RG - 0.03; // how far a loop hangs below the arch once it is clear of the drum
+  const placeLoops = (shift, coilTop) => {
+    for (let k = 0; k < NL; k++) {
+      const l = (shift + (k * loopPath.total) / NL) % loopPath.total;
+      loopAt(l);
+      // hanging: down, square to the arch, by more as it leaves the drum
+      const u = Math.min(Math.max((l - 0.3) / 0.55, 0), 1);
+      _down.set(0, -1, 0).addScaledVector(_lt, _lt.y);
+      _lp.addScaledVector(_down, HANG * u * u * (3 - 2 * u));
+      _lq.setFromUnitVectors(ZAX, _lt).multiply(jitter[k].q);
+      _ls.setScalar(_lp.y > coilTop ? jitter[k].s : 0); // landed: it is part of the coil now
+      _lm.compose(_lp, _lq, _ls);
+      loops.setMatrixAt(k, _lm);
+    }
+    loops.instanceMatrix.needsUpdate = true;
+  };
+
+  // the guide where the wire goes into the coiler, on a bracket off its side
+  sheave(GUIDE.x, YW, GUIDE.y, 1, 0.38, false, true);
+  cylY(M.steelDark, GUIDE.x, YW - 0.03, GUIDE.y, 0.018, 0.08);
+  {
+    const a = fromCoiler(0.02, 0.55);
+    bar(M.paint, V(a.x, YW - 0.06, a.y), V(GUIDE.x, YW - 0.06, GUIDE.y), 0.05);
+  }
+
+  /* ---------- A wire running along the line behind ---------- */
+  const wires = new Bins();
+  wires.add(M.wire, staticTube([V(-2.6, YW + 0.05, ZW + BACK), V(10.5, YW + 0.05, ZW + BACK)], WR * 1.2), new THREE.Matrix4());
   wires.build(scene, false);
 
   bins.build(scene);
 
-  /* ---------- Rollers: instanced (the blue ones, and the grey traverse sheave) ---------- */
+  /* ---------- Pulleys: instanced (the blue ones, and the grey rollers) ---------- */
   const sets = [false, true].map((grey) => {
     const items = sheaves.filter((s) => s.grey === grey);
     const body = new THREE.InstancedMesh(sheaveBody, grey ? M.steel : M.sheave, items.length);
@@ -866,11 +818,10 @@ export function createLine(canvas, { small }) {
   const _q = new THREE.Quaternion();
   const _p = V(0, 0, 0);
   const _s = V(1, 1, 1);
-  const ZAX = V(0, 0, 1);
   const setRollers = (angle) => {
     for (const { items, body, hub } of sets) {
       items.forEach((s, i) => {
-        _q.setFromAxisAngle(ZAX, (angle * s.dir) / s.sc);
+        _q.setFromAxisAngle(ZAX, (angle * s.dir) / s.sc).premultiply(s.q0);
         _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(s.sc, s.sc, s.sc));
         body.setMatrixAt(i, _m);
         hub.setMatrixAt(i, _m);
@@ -881,36 +832,90 @@ export function createLine(canvas, { small }) {
   };
 
   /* ---------- The running wire ---------- */
-  const path = PATH.map((p) => ({ ...p }));
-  const pts = [];
-  wirePoints(path, pts);
-  const wireGeo = tubeGeometry(pts.length, 8);
-  const wire = new THREE.Mesh(wireGeo, M.wire);
+  const run = { pts: [], st: [], k: 0 };
+  const put = (x, y, z, s) => {
+    if (!run.pts[run.k]) run.pts[run.k] = V(0, 0, 0);
+    run.pts[run.k].set(x, y, z);
+    run.st[run.k++] = s;
+  };
+  // pay-off and descaling, in the front view: off the coil, over the arm, under the mast's pulley, through the rollers
+  const take = { x: 0, y: 0, z: ZW, r: 0, s: 1 };
+  const chain = [
+    take,
+    { x: JIB.x, y: JIB.y, z: ZW, r: PR * JIB.sc, s: 1, n: 14 },
+    { x: LOW.x, y: YW + PR * LOW.sc, z: ZW, r: PR * LOW.sc, s: -1, n: 10 },
+    ...ROLL.xs.map((x, i) => ({ x, y: i === 1 ? YW + rr - ROLL.bite : YW - rr + ROLL.bite, z: ZW, r: rr, s: i === 1 ? -1 : 1, n: 6 })),
+    { x: CLEAN.x0, y: YW, z: ZW, r: 0, s: 1 },
+  ];
+  function chainPoints(path) {
+    const tans = [];
+    for (let i = 0; i < path.length - 1; i++) tans.push(tangent(path[i], path[i + 1]));
+    put(tans[0][0].x, tans[0][0].y, path[0].z, 0);
+    for (let i = 1; i < path.length - 1; i++) {
+      const c = path[i];
+      const [a0, d] = wrap(c, tans[i - 1][1], tans[i][0]);
+      for (let j = 0; j <= c.n; j++) {
+        const a = a0 + (d * j) / c.n;
+        put(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), c.z, 0);
+      }
+    }
+    const last = tans[tans.length - 1][1];
+    put(last.x, last.y, path[path.length - 1].z, 0);
+  }
+  // a circle seen from above (z in y), wrapped from pin to pout and `extra` further, its height given per point
+  function arcAbove(c, pin, pout, n, extra, yOf, s) {
+    const [a0, d0] = wrap(c, pin, pout);
+    const d = d0 + (c.s > 0 ? -extra : extra);
+    for (let j = 0; j <= n; j++) {
+      const a = a0 + (d * j) / n;
+      put(c.x + c.r * Math.cos(a), yOf(j / n), c.y + c.r * Math.sin(a), s);
+    }
+  }
+  // one block, seen from above: out of the die, round the capstan and once more, round the front of the dancer, on to the next
+  const NH = 52;
+  function blockPoints(i) {
+    const xc = XC[i];
+    const st = 2 + i;
+    const a = { x: xc - DIE.back + DIE.L, y: ZW, r: 0, s: 1 };
+    const c = { x: xc, y: ZC, r: CAP.R, s: 1 };
+    const q = { x: xc + DAN.dx, y: DAN.z, r: PR * DAN.sc, s: 1 };
+    const last = i === XC.length - 1;
+    const e = last ? GUIDE : { x: XC[i + 1] - DIE.back, y: ZW, r: 0, s: 1 };
+    const [, cin] = tangent(a, c);
+    const [cout, qin] = tangent(c, q);
+    const [qout, ein] = tangent(q, e);
+    put(a.x, YW, ZW, st);
+    arcAbove(c, cin, cout, NH, Math.PI * 2 * CAP.turns, (u) => YW + CAP.rise * u, st);
+    arcAbove(q, qin, qout, 10, 0, () => YD, st);
+    if (!last) return put(ein.x, YW, ein.y, st);
+    // round the guide and into the coiler
+    const [gout, iin] = tangent(GUIDE, INTO);
+    arcAbove(GUIDE, ein, gout, 8, 0, () => YW, st);
+    put(iin.x, YW, iin.y, st);
+  }
+  const buildWire = (phi) => {
+    take.x = PAY.x + PAY.take * Math.cos(phi);
+    take.z = PAY.z + PAY.take * Math.sin(phi);
+    run.k = 0;
+    chainPoints(chain);
+    put(CLEAN.x1, YW, ZW, 1); // clean, out of the box
+    put(XC[0] - DIE.back, YW, ZW, 1);
+    for (let i = 0; i < XC.length; i++) blockPoints(i);
+    run.pts.length = run.st.length = run.k;
+  };
+  buildWire(0);
+  const wireGeo = tubeGeometry(run.k, 8, true);
+  const radii = new Float32Array(run.k);
+  const shades = new Float32Array(run.k);
+  run.st.forEach((s, i) => {
+    radii[i] = STATE[s].r * WR;
+    shades[i] = STATE[s].c;
+  });
+  const wire = new THREE.Mesh(wireGeo, M.run);
   wire.castShadow = true;
   scene.add(wire);
-  const drumNode = path[0];
-  const landNode = path[path.length - 1];
-  const feed = path[path.length - 2];
-  let reelPhase = 0;
-  // where the wire lands on the reel: the tangent from the traverse sheave onto the coil, in the coil's own plane
-  const AX = V(Math.cos(REEL.yaw), 0, -Math.sin(REEL.yaw));
-  const AW = V(Math.sin(REEL.yaw), 0, Math.cos(REEL.yaw));
-  const RC = V(REEL.x, REEL.y, REEL.z);
-  const _f = V(0, 0, 0);
-  const land = (rc) => {
-    _f.set(feed.x + feed.r, feed.y, feed.z).sub(RC);
-    const s = THREE.MathUtils.clamp(_f.dot(AX), -REEL.L / 2 + 0.15, REEL.L / 2 - 0.15);
-    const fw = _f.dot(AW);
-    const fy = _f.y;
-    const phi = Math.atan2(fy, fw);
-    const a = phi - Math.acos(Math.min(rc / Math.hypot(fw, fy), 1)); // over the top, landing on the near side
-    const p = RC.clone().addScaledVector(AX, s).addScaledVector(AW, rc * Math.cos(a));
-    landNode.x = p.x;
-    landNode.y = p.y + rc * Math.sin(a);
-    landNode.z = p.z;
-  };
 
-  /* ---------- The free end: off the reel, straight and level to the right ---------- */
+  /* ---------- The free end: off the coil on the floor, straight and level to the right ---------- */
   const tailGeo = tubeGeometry(2, 20);
   M.tail = std(0xbcc5ca, 0.28, 0.85, { map: wireTex });
   const tail = new THREE.Mesh(tailGeo, M.tail);
@@ -920,7 +925,7 @@ export function createLine(canvas, { small }) {
 
   /* ---------- Camera ---------- */
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
-  const view = { dist: DIST, x0: 0, half: 3, w: 1, h: 1 };
+  const view = { dist: DIST, x0: 0, x1: 8.75, half: 3, w: 1, h: 1 };
   const setSize = (W, H) => {
     renderer.setSize(W, H, false);
     view.w = W;
@@ -928,64 +933,48 @@ export function createLine(canvas, { small }) {
     const aspect = W / H;
     camera.aspect = aspect;
     const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    // wide screens see what the film saw; narrower ones stand back (up to a point) to keep the machines in view
+    // wide screens see the line as framed; narrower ones stand back (up to a point) to keep the machines in view
     view.dist = Math.min(Math.max(DIST, 2.5 / (tanH * aspect)), 6.6);
-    view.half = view.dist * tanH * aspect; // half the width seen at the machines' plane
-    view.x0 = Math.min(0, DRUM.x - DRUM.flange * 0.35 + view.half - 0.55); // start with the drum in view
+    view.half = view.dist * tanH * aspect; // half the width seen at the machines' front plane
+    // start with the whole rod coil in view, near the left edge
+    view.x0 = Math.min(0, PAY.x - PAY.R - 0.15 + (view.dist - PAY.z - PAY.R) * tanH * aspect);
+    // end with the coil on the floor in view, right of centre, so the free end has room to run off
+    const halfAtCoil = (view.dist - CAGE.z) * tanH * aspect;
+    view.x1 = Math.max(8.75, CAGE.x + FC.R - 0.72 * halfAtCoil);
     camera.updateProjectionMatrix();
   };
 
-  /* The reel's turn is worked out from the film's clock, so where its spokes
-     stop is known: clear of the free end as it runs out past the flange */
-  const reelR = (vt) => REEL.coil0 + (REEL.coil1 - REEL.coil0) * Math.min(vt / HOLD, 1);
-  const N = 400;
-  const turn = new Float32Array(N + 1);
-  for (let i = 1; i <= N; i++) {
-    const v = ((i - 0.5) / N) * FILM;
-    turn[i] = turn[i - 1] + ((SPEED / RATE) * drive(v) * (FILM / N)) / reelR(v);
-  }
-  const turnAt = (vt) => {
-    const f = (Math.min(Math.max(vt, 0), FILM) / FILM) * N;
-    const i = Math.min(Math.floor(f), N - 1);
-    return turn[i] + (turn[i + 1] - turn[i]) * (f - i);
-  };
-  {
-    // the free end crosses the right flange at this angle round the axle; stop with the spokes either side of it
-    const rc = reelR(HOLD);
-    const d = (REEL.L / 2 - TAIL_S) / Math.cos(REEL.yaw);
-    const cross = Math.atan2(d * Math.sin(REEL.yaw), rc);
-    const want = cross - SPOKE0 - Math.PI / 6;
-    reelPhase = want - turnAt(HOLD);
-  }
-
   let travel = 0;
+  let loopShift = 0.15;
+  const coilH = (vt) => FC.h0 + (FC.h1 - FC.h0) * Math.min(vt / HOLD, 1);
   const update = (vt, dt) => {
     const k = drive(vt);
-    const coil = Math.min(vt / HOLD, 1);
-    // the camera trucks along the line as the film's did
+    const done = Math.min(vt / HOLD, 1);
+    // the camera trucks along the line
     const along = trackAt(vt) / TRACK[TRACK.length - 1];
-    camera.position.set(view.x0 + (TRACK[TRACK.length - 1] - view.x0) * along, EYE, view.dist);
+    camera.position.set(view.x0 + (view.x1 - view.x0) * along, EYE, view.dist);
     camera.lookAt(camera.position.x, EYE, 0);
     camera.updateMatrixWorld();
-    // the wire runs: rollers turn, the drum pays off, the reel fills
+    // the wire runs: pulleys and capstans turn, the rod comes off its coil, the loops travel, the coil grows
     travel += SPEED * k * dt;
     wireTex.offset.x = -travel / PERIOD;
     setRollers(travel / PR);
-    const rd = DRUM.coil0 + (DRUM.coil1 - DRUM.coil0) * coil;
-    const rr = REEL.coil0 + (REEL.coil1 - REEL.coil0) * coil;
-    drumNode.r = rd;
-    drumCoil.scale.set(rd, rd, 1);
-    drum.rotation.z += ((SPEED * k) / rd) * dt;
-    reel.coil.scale.set(1, rr, rr);
-    reel.spin.rotation.x = turnAt(vt) + reelPhase;
-    for (const s of spinners) if (s !== spinners[0]) s.spin.rotation[s.axis || "x"] += s.w * k * dt;
-    land(rr);
-    wirePoints(path, pts);
-    writeTube(wireGeo, pts, WR);
+    for (const d of drums) d.rotation.y = travel / CAP.R;
+    drumSpin.rotation.x = -travel / 0.335;
+    const ph = PAY.h0 + (PAY.h1 - PAY.h0) * done;
+    payCoil.set(ph);
+    take.y = PAY.base + ph;
+    buildWire(0.6 + travel / PAY.take);
+    writeTube(wireGeo, run.pts, WR, radii, shades);
+    const h = coilH(vt);
+    floorCoil.set(h);
+    floorCoilTex.repeat.y = h / 0.024 / 40; // a turn every 24 mm, however high it is
+    loopShift += 0.42 * k * dt;
+    placeLoops(loopShift, 0.04 + h + WR);
   };
 
-  // the point where the free end leaves the reel: on top of the coil, right of centre
-  const tailStart = () => RC.clone().addScaledVector(AX, TAIL_S).add(V(0, reel.coil.scale.y, 0));
+  // the point where the free end leaves: on top of the floor coil, right of centre
+  const tailStart = () => coiler.localToWorld(V(CAGE_L + 0.12, 0.04 + coilH(HOLD) + WR, 0.3));
   // run it out to the right: p from 0 to 1, at a thickness that reads on this screen
   const showTail = (p) => {
     const a = tailStart();
@@ -1017,7 +1006,7 @@ export function createLine(canvas, { small }) {
     geos.forEach((g) => g.dispose());
     scene.traverse((o) => o.geometry?.dispose());
     Object.values(M).forEach((m) => m.dispose());
-    [wireTex, coilTexA, coilTexB, faceTex].forEach((t) => t.dispose());
+    [wireTex, capTex, drumTex, rodTex, floorCoilTex, faceTex, rodFaceTex].forEach((t) => t.dispose());
     envRT.dispose();
     pmrem.dispose();
     renderer.dispose();
