@@ -31,6 +31,7 @@ Then open http://localhost:5173. `npm run build` outputs a static site to `dist/
 - `admin/`, `src/admin/` — the admin panel (`/admin`); `server/admin.mjs` and `api/admin.js` — its API
 - `content/` — the content build step (`plugin.mjs`, `render.mjs`) and what the admin has saved (`overrides.json`)
 - `public/images/` — draft photos (see below); replace with your own plant and product photos using the same file names
+- Logo — the group's monogram, the same files as on the MCIL site (dnayashoffice-debug/mcil-website): `public/images/logo-mark.png` is its `public/images/mcil-mark.png`, shown in the header beside "KBI Wires" and drawn in the header's colour (`.brand-mark` in `src/style.css`); `public/icon.png` (browser tab) and `public/apple-touch-icon.png` (phone home screen) are its `src/app/icon.png` and `src/app/apple-icon.png`
 
 ## The admin panel
 
